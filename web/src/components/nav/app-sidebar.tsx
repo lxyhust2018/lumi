@@ -98,7 +98,7 @@ const DemoBadge = () => {
               variant="cta"
             >
               <Link
-                href="https://langfuse.com/docs/demo"
+                href={undefined}
                 target="_blank"
                 rel="noopener noreferrer"
               >

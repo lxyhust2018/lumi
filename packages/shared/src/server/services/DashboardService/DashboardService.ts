@@ -53,7 +53,7 @@ export class DashboardService {
     const domainDashboards = dashboards.map((dashboard) =>
       DashboardDomainSchema.parse({
         ...dashboard,
-        owner: dashboard.projectId ? "PROJECT" : "LANGFUSE",
+        owner: dashboard.projectId ? "PROJECT" : "LUMI",
       }),
     );
 
@@ -88,7 +88,7 @@ export class DashboardService {
 
     return DashboardDomainSchema.parse({
       ...newDashboard,
-      owner: newDashboard.projectId ? "PROJECT" : "LANGFUSE",
+      owner: newDashboard.projectId ? "PROJECT" : "LUMI",
     });
   }
 
@@ -124,7 +124,7 @@ export class DashboardService {
 
     return DashboardDomainSchema.parse({
       ...updatedDashboard,
-      owner: updatedDashboard.projectId ? "PROJECT" : "LANGFUSE",
+      owner: updatedDashboard.projectId ? "PROJECT" : "LUMI",
     });
   }
 
@@ -152,7 +152,7 @@ export class DashboardService {
 
     return DashboardDomainSchema.parse({
       ...updatedDashboard,
-      owner: updatedDashboard.projectId ? "PROJECT" : "LANGFUSE",
+      owner: updatedDashboard.projectId ? "PROJECT" : "LUMI",
     });
   }
 
@@ -178,7 +178,7 @@ export class DashboardService {
 
     return DashboardDomainSchema.parse({
       ...updatedDashboard,
-      owner: updatedDashboard.projectId ? "PROJECT" : "LANGFUSE",
+      owner: updatedDashboard.projectId ? "PROJECT" : "LUMI",
     });
   }
 
@@ -202,7 +202,7 @@ export class DashboardService {
 
     return DashboardDomainSchema.parse({
       ...dashboard,
-      owner: dashboard.projectId ? "PROJECT" : "LANGFUSE",
+      owner: dashboard.projectId ? "PROJECT" : "LUMI",
     });
   }
 
@@ -256,7 +256,7 @@ export class DashboardService {
     const domainWidgets = widgets.map((widget) =>
       WidgetDomainSchema.parse({
         ...widget,
-        owner: widget.projectId ? "PROJECT" : "LANGFUSE",
+        owner: widget.projectId ? "PROJECT" : "LUMI",
       }),
     );
 
@@ -293,12 +293,12 @@ export class DashboardService {
 
     return WidgetDomainSchema.parse({
       ...newWidget,
-      owner: newWidget.projectId ? "PROJECT" : "LANGFUSE",
+      owner: newWidget.projectId ? "PROJECT" : "LUMI",
     });
   }
 
   /**
-   * Gets a dashboard widget by ID. Look either in the current project or in the Langfuse managed widgets.
+   * Gets a dashboard widget by ID. Look either in the current project or in the Lumi managed widgets.
    */
   public static async getWidget(
     widgetId: string,
@@ -317,7 +317,7 @@ export class DashboardService {
 
     return WidgetDomainSchema.parse({
       ...widget,
-      owner: widget.projectId ? "PROJECT" : "LANGFUSE",
+      owner: widget.projectId ? "PROJECT" : "LUMI",
     });
   }
 
@@ -353,7 +353,7 @@ export class DashboardService {
 
     return WidgetDomainSchema.parse({
       ...updatedWidget,
-      owner: updatedWidget.projectId ? "PROJECT" : "LANGFUSE",
+      owner: updatedWidget.projectId ? "PROJECT" : "LUMI",
     });
   }
 
@@ -400,7 +400,7 @@ export class DashboardService {
   }
 
   /**
-   * Copies a Langfuse-owned widget into the user project, rewires the specified dashboard placement to the new widget and returns the new widget id.
+   * Copies a Lumi-owned widget into the user project, rewires the specified dashboard placement to the new widget and returns the new widget id.
    */
   public static async copyWidgetToProject(props: {
     sourceWidgetId: string;

@@ -55,7 +55,7 @@ export function V4IntroDialog({
               Save your table filters as an org-wide saved view so your whole
               team starts from the same place.{" "}
               <a
-                href="https://langfuse.com/faq/all/explore-observations-in-v4"
+                href={undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary font-medium hover:underline"
@@ -70,7 +70,7 @@ export function V4IntroDialog({
               Upgrade your SDK to the latest version. Older SDKs still work but
               traces may take ~10 minutes to appear.{" "}
               <a
-                href="https://langfuse.com/docs/observability/sdk/upgrade-path"
+                href={undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium underline hover:no-underline"
@@ -82,7 +82,7 @@ export function V4IntroDialog({
         </DialogBody>
         <DialogFooter className="items-center sm:justify-between">
           <a
-            href="https://langfuse.com/docs/v4"
+            href={undefined}
             target="_blank"
             rel="noopener noreferrer"
             className="text-primary text-sm font-medium hover:underline"

@@ -65,7 +65,7 @@ export function DashboardWidget({
   dateRange: { from: Date; to: Date } | undefined;
   filterState: FilterState;
   onDeleteWidget: (tileId: string) => void;
-  dashboardOwner: "LANGFUSE" | "PROJECT";
+  dashboardOwner: "LUMI" | "PROJECT";
   schedulerId?: string;
 }) {
   const router = useRouter();
@@ -86,7 +86,7 @@ export function DashboardWidget({
     (widget.data?.minVersion ?? 1) >= 2 || isBetaEnabled ? "v2" : "v1";
   const hasCUDAccess =
     useHasProjectAccess({ projectId, scope: "dashboards:CUD" }) &&
-    dashboardOwner !== "LANGFUSE";
+    dashboardOwner !== "LUMI";
 
   // Initialize sort state for pivot tables
   const defaultSort =
@@ -339,7 +339,7 @@ export function DashboardWidget({
       <div className="flex items-center justify-between">
         <span className="truncate font-medium" title={widget.data.name}>
           {widget.data.name}{" "}
-          {dashboardOwner === "PROJECT" && widget.data.owner === "LANGFUSE"
+          {dashboardOwner === "PROJECT" && widget.data.owner === "LUMI"
             ? " ( 🪢 )"
             : null}
         </span>
@@ -358,7 +358,7 @@ export function DashboardWidget({
                 >
                   <PencilIcon size={16} />
                 </button>
-              ) : widget.data.owner === "LANGFUSE" ? (
+              ) : widget.data.owner === "LUMI" ? (
                 <button
                   onClick={handleCopy}
                   className="text-muted-foreground hover:text-foreground hidden group-hover:block"

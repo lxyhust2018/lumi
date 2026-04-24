@@ -138,10 +138,7 @@ export const UsageThresholdSuspensionEmailTemplate = ({
               <Text className="text-gray-700 text-sm leading-6 mt-4">
                 <strong>Startup Program:</strong> Eligible startups get 50% off
                 for their first year.{" "}
-                <a
-                  href="https://langfuse.com/startups"
-                  className="text-blue-600 underline"
-                >
+                <a href={undefined} className="text-blue-600 underline">
                   Learn more →
                 </a>
               </Text>

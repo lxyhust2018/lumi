@@ -18,7 +18,7 @@ export function SetupDefaultEvalModelCard({
               connection for scoring. This default is used by all templates that
               don&apos;t specify their own model.{" "}
               <a
-                href="https://langfuse.com/docs/evaluation/evaluation-methods/llm-as-a-judge#how-llm-as-a-judge-works"
+                href={undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline"

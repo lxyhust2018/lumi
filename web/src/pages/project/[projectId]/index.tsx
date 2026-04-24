@@ -242,7 +242,7 @@ export default function Dashboard() {
           ),
           actionButtonsRight: (
             <>
-              {uiCustomization?.feedbackHref === undefined && (
+              {/*{uiCustomization?.feedbackHref === undefined && (
                 <FeedbackButtonWrapper
                   title="Request Chart"
                   description="Your feedback matters! Let the Langfuse team know what additional data or metrics you'd like to see in your dashboard."
@@ -263,6 +263,7 @@ export default function Dashboard() {
                   </Button>
                 </FeedbackButtonWrapper>
               )}
+                */}
               <SetupTracingButton />
             </>
           ),
@@ -310,7 +311,7 @@ export default function Dashboard() {
               metricsVersion={metricsVersion}
               schedulerId={`${homeSchedulerIdPrefix}${HOME_DASHBOARD_CARD_IDS.tracesTimeSeries}`}
             />
-            <ModelUsageChart
+            {/*<ModelUsageChart
               className="col-span-1 min-h-24 xl:col-span-3"
               projectId={projectId}
               globalFilterState={mergedFilterState}
@@ -322,6 +323,7 @@ export default function Dashboard() {
               metricsVersion={metricsVersion}
               schedulerId={`${homeSchedulerIdPrefix}${HOME_DASHBOARD_CARD_IDS.modelUsage}`}
             />
+            */}
             <UserChart
               className="col-span-1 xl:col-span-3"
               projectId={projectId}

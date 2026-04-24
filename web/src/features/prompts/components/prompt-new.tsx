@@ -55,8 +55,8 @@ export const NewPrompt = () => {
           : "Create new prompt",
         help: {
           description:
-            "Manage and version your prompts in Langfuse. Edit and update them via the UI and SDK. Retrieve the production version via the SDKs. Learn more in the docs.",
-          href: "https://langfuse.com/docs/prompts",
+            "Manage and version your prompts in Lumi. Edit and update them via the UI and SDK. Retrieve the production version via the SDKs. ",
+          // href: undefined,
         },
         breadcrumb: breadcrumb,
       }}

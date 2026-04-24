@@ -3,32 +3,32 @@
 <div align="center">
    <div>
       <h3>
-          <a href="https://langfuse.com/jp">
+          <a href={undefined}>
             <strong>🇯🇵 🤝 🪢</strong>
          </a> · 
          <a href="https://cloud.langfuse.com">
             <strong>Langfuse Cloud</strong>
          </a> · 
-         <a href="https://langfuse.com/docs/deployment/self-host">
+         <a href={undefined}>
             <strong>セルフホスティング</strong>
          </a> · 
-         <a href="https://langfuse.com/demo">
+         <a href={undefined}>
             <strong>デモ</strong>
          </a>
       </h3>
    </div>
 
    <div>
-      <a href="https://langfuse.com/docs"><strong>ドキュメント</strong></a> ·
-      <a href="https://langfuse.com/issues"><strong>バグ報告</strong></a> ·
-      <a href="https://langfuse.com/ideas"><strong>機能リクエスト</strong></a> ·
-      <a href="https://langfuse.com/changelog"><strong>変更履歴</strong></a> ·
-      <a href="https://langfuse.com/roadmap"><strong>ロードマップ</strong></a> ·
+      <a href={undefined}><strong>ドキュメント</strong></a> ·
+      <a href={undefined}><strong>バグ報告</strong></a> ·
+      <a href={undefined}><strong>機能リクエスト</strong></a> ·
+      <a href={undefined}><strong>変更履歴</strong></a> ·
+      <a href={undefined}><strong>ロードマップ</strong></a> ·
    </div>
    <br/>
    <span>Langfuseは、サポートと機能リクエストのために <a href="https://github.com/orgs/langfuse/discussions"><strong>GitHub Discussions</strong></a> を利用しています。</span>
    <br/>
-   <span><b>We're hiring.</b> <a href="https://langfuse.com/careers"><strong>チームに加わる</strong></a> （製品エンジニアリングおよびテクニカルGTMのポジション）への応募をお待ちしています。</span>
+   <span><b>We're hiring.</b> <a href={undefined}><strong>チームに加わる</strong></a> （製品エンジニアリングおよびテクニカルGTMのポジション）への応募をお待ちしています。</span>
    <br/>
    <br/>
    <div>

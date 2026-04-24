@@ -68,7 +68,7 @@ export function IntroSection({
 
         <RainbowButton asChild>
           <a
-            href="https://langfuse.com/docs/ask-ai"
+            href={undefined}
             target="_blank"
             rel="noopener"
           >
@@ -137,7 +137,7 @@ export function IntroSection({
               <>
                 <Button variant="outline" asChild>
                   <a
-                    href="https://langfuse.com/ideas"
+                    href={undefined}
                     target="_blank"
                     rel="noopener"
                   >
@@ -146,7 +146,7 @@ export function IntroSection({
                 </Button>
                 <Button variant="outline" asChild>
                   <a
-                    href="https://langfuse.com/issues"
+                    href={undefined}
                     target="_blank"
                     rel="noopener"
                   >
@@ -192,7 +192,7 @@ export function IntroSection({
             </p>
             <Button variant="outline" asChild>
               <a
-                href="https://langfuse.com/gh-support"
+                href={undefined}
                 target="_blank"
                 rel="noopener"
               >
@@ -201,7 +201,7 @@ export function IntroSection({
             </Button>
             <Button variant="outline" asChild>
               <a
-                href="https://langfuse.com/ideas"
+                href={undefined}
                 target="_blank"
                 rel="noopener"
               >
@@ -210,7 +210,7 @@ export function IntroSection({
             </Button>
             <Button variant="outline" asChild>
               <a
-                href="https://langfuse.com/issues"
+                href={undefined}
                 target="_blank"
                 rel="noopener"
               >
@@ -234,7 +234,7 @@ export function IntroSection({
           <div className="mt-3 grid grid-cols-1 gap-2">
             <Button asChild variant="ghost" className="justify-start px-1.5">
               <a
-                href="https://langfuse.com/gh-support"
+                href={undefined}
                 target="_blank"
                 rel="noopener"
               >
@@ -243,7 +243,7 @@ export function IntroSection({
             </Button>
             <Button asChild variant="ghost" className="justify-start px-1.5">
               <a
-                href="https://langfuse.com/discord"
+                href={undefined}
                 target="_blank"
                 rel="noopener"
                 className="flex items-center"

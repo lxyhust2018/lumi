@@ -3,32 +3,32 @@
 <div align="center">
    <div>
       <h3>
-      <a href="https://langfuse.com/kr">
+      <a href={undefined}>
             <strong>🇰🇷 🤝 🪢</strong>
          </a> · 
          <a href="https://cloud.langfuse.com">
             <strong>Langfuse Cloud</strong>
          </a> · 
-         <a href="https://langfuse.com/docs/deployment/self-host">
+         <a href={undefined}>
             <strong>셀프 호스트</strong>
          </a> · 
-         <a href="https://langfuse.com/demo">
+         <a href={undefined}>
             <strong>데모</strong>
          </a>
       </h3>
    </div>
 
    <div>
-      <a href="https://langfuse.com/docs"><strong>문서</strong></a> ·
-      <a href="https://langfuse.com/issues"><strong>버그 신고</strong></a> ·
-      <a href="https://langfuse.com/ideas"><strong>기능 요청</strong></a> ·
-      <a href="https://langfuse.com/changelog"><strong>변경 내역</strong></a> ·
-      <a href="https://langfuse.com/roadmap"><strong>로드맵</strong></a> ·
+      <a href={undefined}><strong>문서</strong></a> ·
+      <a href={undefined}><strong>버그 신고</strong></a> ·
+      <a href={undefined}><strong>기능 요청</strong></a> ·
+      <a href={undefined}><strong>변경 내역</strong></a> ·
+      <a href={undefined}><strong>로드맵</strong></a> ·
    </div>
    <br/>
    <span>Langfuse는 지원 및 기능 요청을 위해 <a href="https://github.com/orgs/langfuse/discussions"><strong>GitHub Discussions</strong></a>를 사용합니다.</span>
    <br/>
-   <span><b>채용 중입니다.</b> <a href="https://langfuse.com/careers"><strong>함께 하세요</strong></a> – 제품 엔지니어링 및 기술 go-to-market 역할의 인재를 찾고 있습니다.</span>
+   <span><b>채용 중입니다.</b> <a href={undefined}><strong>함께 하세요</strong></a> – 제품 엔지니어링 및 기술 go-to-market 역할의 인재를 찾고 있습니다.</span>
    <br/>
    <br/>
    <div>

@@ -197,42 +197,42 @@ export const getProjectSettingsPages = ({
       </div>
     ),
   },
-  {
-    title: "Integrations",
-    slug: "integrations",
-    cmdKKeywords: ["posthog", "mixpanel", "analytics"],
-    content: <Integrations projectId={project.id} />,
-  },
-  {
-    title: "Exports",
-    slug: "exports",
-    cmdKKeywords: ["csv", "download", "json", "batch"],
-    content: <BatchExportsSettingsPage projectId={project.id} />,
-  },
+  // {
+  //   title: "Integrations",
+  //   slug: "integrations",
+  //   cmdKKeywords: ["posthog", "mixpanel", "analytics"],
+  //   content: <Integrations projectId={project.id} />,
+  // },
+  // {
+  //   title: "Exports",
+  //   slug: "exports",
+  //   cmdKKeywords: ["csv", "download", "json", "batch"],
+  //   content: <BatchExportsSettingsPage projectId={project.id} />,
+  // },
   {
     title: "Batch Actions",
     slug: "batch-actions",
     cmdKKeywords: ["bulk", "batch", "action", "dataset", "delete"],
     content: <BatchActionsSettingsPage projectId={project.id} />,
   },
-  {
-    title: "Audit Logs",
-    slug: "audit-logs",
-    cmdKKeywords: ["trail"],
-    content: <AuditLogsSettingsPage projectId={project.id} />,
-  },
-  {
-    title: "Notifications",
-    slug: "notifications",
-    cmdKKeywords: ["inbox", "email", "mention", "alert"],
-    content: <NotificationSettings />,
-  },
-  {
-    title: "Billing",
-    slug: "billing",
-    href: `/organization/${organization.id}/settings/billing`,
-    show: showBillingSettings,
-  },
+  // {
+  //   title: "Audit Logs",
+  //   slug: "audit-logs",
+  //   cmdKKeywords: ["trail"],
+  //   content: <AuditLogsSettingsPage projectId={project.id} />,
+  // },
+  // {
+  //   title: "Notifications",
+  //   slug: "notifications",
+  //   cmdKKeywords: ["inbox", "email", "mention", "alert"],
+  //   content: <NotificationSettings />,
+  // },
+  // {
+  //   title: "Billing",
+  //   slug: "billing",
+  //   href: `/organization/${organization.id}/settings/billing`,
+  //   show: showBillingSettings,
+  // },
   {
     title: "Organization Settings",
     slug: "organization",
@@ -291,10 +291,7 @@ const Integrations = (props: { projectId: string }) => {
               Configure
             </ActionButton>
             <Button asChild variant="ghost">
-              <Link
-                href="https://langfuse.com/integrations/analytics/posthog"
-                target="_blank"
-              >
+              <Link href={undefined} target="_blank">
                 Integration Docs ↗
               </Link>
             </Button>
@@ -316,10 +313,7 @@ const Integrations = (props: { projectId: string }) => {
               Configure
             </ActionButton>
             <Button asChild variant="ghost">
-              <Link
-                href="https://langfuse.com/integrations/analytics/mixpanel"
-                target="_blank"
-              >
+              <Link href={undefined} target="_blank">
                 Integration Docs ↗
               </Link>
             </Button>
@@ -343,10 +337,7 @@ const Integrations = (props: { projectId: string }) => {
               Configure
             </ActionButton>
             <Button asChild variant="ghost">
-              <Link
-                href="https://langfuse.com/docs/query-traces#blob-storage"
-                target="_blank"
-              >
+              <Link href={undefined} target="_blank">
                 Integration Docs ↗
               </Link>
             </Button>

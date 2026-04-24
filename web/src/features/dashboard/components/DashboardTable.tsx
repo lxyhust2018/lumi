@@ -5,6 +5,7 @@ import { NumberParam, useQueryParams, withDefault } from "use-query-params";
 import { api } from "@/src/utils/api";
 import { safeExtract } from "@/src/utils/map-utils";
 import { DataTable } from "@/src/components/table/data-table";
+import { env } from "@/src/env.mjs";
 import { type LangfuseColumnDef } from "@/src/components/table/types";
 import { createColumnHelper } from "@tanstack/react-table";
 import TableLink from "@/src/components/table/table-link";
@@ -34,7 +35,7 @@ type DashboardTableRow = {
   description: string;
   createdAt: Date;
   updatedAt: Date;
-  owner: "PROJECT" | "LANGFUSE";
+  owner: "PROJECT" | "LUMI";
 };
 
 function CloneDashboardButton({
@@ -167,6 +168,7 @@ export function DashboardTable() {
   }, [dashboards.isSuccess, dashboards.data]);
 
   const columnHelper = createColumnHelper<DashboardTableRow>();
+  const assetPath = `${env.NEXT_PUBLIC_BASE_PATH ?? ""}/icon.svg`;
   const dashboardColumns = [
     columnHelper.accessor("name", {
       header: "Name",
@@ -196,12 +198,10 @@ export function DashboardTable() {
       header: "Owner",
       size: 80,
       cell: (row) => {
-        return row.row.original.owner === "LANGFUSE" ? (
+        return row.row.original.owner === "LUMI" ? (
           <span className="flex gap-1 px-2 py-0.5 text-xs">
-            <span role="img" aria-label="Langfuse">
-              🪢
-            </span>
-            Langfuse
+            <img src={assetPath} alt="Lumi" className="mr-1 h-4 w-4" />
+            Lumi
           </span>
         ) : (
           <span className="flex gap-1 px-2 py-0.5 text-xs">

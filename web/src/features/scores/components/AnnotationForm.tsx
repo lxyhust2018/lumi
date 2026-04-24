@@ -184,7 +184,7 @@ function AnnotateHeader({
       title="Annotate"
       help={{
         description,
-        href: "https://langfuse.com/docs/evaluation/evaluation-methods/annotation",
+        href: undefined,
         className: "leading-relaxed",
       }}
       actionButtons={[

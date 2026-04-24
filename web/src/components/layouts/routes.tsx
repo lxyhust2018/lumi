@@ -65,13 +65,13 @@ export type Route = {
 };
 
 export const ROUTES: Route[] = [
-  {
-    title: "Go to...",
-    pathname: "", // Empty pathname since this is a dropdown
-    icon: Search,
-    menuNode: <CommandMenuTrigger />,
-    section: RouteSection.Main,
-  },
+  // {
+  //   title: "Go to...",
+  //   pathname: "", // Empty pathname since this is a dropdown
+  //   icon: Search,
+  //   menuNode: <CommandMenuTrigger />,
+  //   section: RouteSection.Main,
+  // },
   {
     title: "Organizations",
     pathname: "/",
@@ -96,30 +96,6 @@ export const ROUTES: Route[] = [
     pathname: `/project/[projectId]/dashboards`,
     icon: LayoutDashboard,
     productModule: "dashboards",
-    section: RouteSection.Main,
-  },
-  {
-    title: "Tracing",
-    icon: ListTree,
-    productModule: "tracing",
-    group: RouteGroup.Observability,
-    section: RouteSection.Main,
-    pathname: `/project/[projectId]/traces`,
-  },
-  {
-    title: "Sessions",
-    icon: Clock,
-    productModule: "tracing",
-    group: RouteGroup.Observability,
-    section: RouteSection.Main,
-    pathname: `/project/[projectId]/sessions`,
-  },
-  {
-    title: "Users",
-    pathname: `/project/[projectId]/users`,
-    icon: UsersIcon,
-    productModule: "tracing",
-    group: RouteGroup.Observability,
     section: RouteSection.Main,
   },
   {
@@ -169,6 +145,30 @@ export const ROUTES: Route[] = [
     icon: Database,
     productModule: "datasets",
     group: RouteGroup.Evaluation,
+    section: RouteSection.Main,
+  },
+  {
+    title: "Tracing",
+    icon: ListTree,
+    productModule: "tracing",
+    group: RouteGroup.Observability,
+    section: RouteSection.Main,
+    pathname: `/project/[projectId]/traces`,
+  },
+  {
+    title: "Sessions",
+    icon: Clock,
+    productModule: "tracing",
+    group: RouteGroup.Observability,
+    section: RouteSection.Main,
+    pathname: `/project/[projectId]/sessions`,
+  },
+  {
+    title: "Users",
+    pathname: `/project/[projectId]/users`,
+    icon: UsersIcon,
+    productModule: "tracing",
+    group: RouteGroup.Observability,
     section: RouteSection.Main,
   },
   {
@@ -222,19 +222,6 @@ export const ROUTES: Route[] = [
     pathname: "/organization/[organizationId]/settings",
     icon: Settings,
     section: RouteSection.Secondary,
-  },
-  {
-    title: "Book a call",
-    section: RouteSection.Secondary,
-    pathname: "",
-    menuNode: <BookACallButton />,
-  },
-  {
-    title: "Support",
-    icon: LifeBuoy,
-    section: RouteSection.Secondary,
-    pathname: "", // Empty pathname since this is a dropdown
-    menuNode: <SupportButton />,
   },
 ];
 

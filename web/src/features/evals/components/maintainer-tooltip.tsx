@@ -10,7 +10,7 @@ import { UserCircle2Icon } from "lucide-react";
 function MaintainerIcon({ maintainer }: { maintainer: string }) {
   if (maintainer.includes("Ragas")) {
     return <RagasLogoIcon />;
-  } else if (maintainer.includes("Langfuse")) {
+  } else if (maintainer.includes("Langfuse") || maintainer.includes("Lumi")) {
     return <LangfuseIcon size={16} />;
   } else {
     return <UserCircle2Icon className="h-4 w-4" />;
@@ -18,12 +18,15 @@ function MaintainerIcon({ maintainer }: { maintainer: string }) {
 }
 
 export function MaintainerTooltip({ maintainer }: { maintainer: string }) {
+  const displayMaintainer = maintainer.includes("Langfuse")
+    ? "Lumi"
+    : maintainer;
   return (
     <Tooltip>
       <TooltipTrigger>
         <MaintainerIcon maintainer={maintainer} />
       </TooltipTrigger>
-      <TooltipContent>{maintainer}</TooltipContent>
+      <TooltipContent>{displayMaintainer}</TooltipContent>
     </Tooltip>
   );
 }

@@ -78,12 +78,12 @@ export const TracingSetup = ({
           status={hasTracingConfigured ? "active" : "pending"}
         />
         <p className="text-muted-foreground mb-4 text-sm">
-          Langfuse relies on OpenTelemetry to instrument your application and
-          export LLM application/agent traces to Langfuse. You can use one of
-          our SDKs or 50+ framework integrations. Please follow the quickstart
-          in the documentation to add Langfuse to your application.
+          Lumi relies on OpenTelemetry to instrument your application and export
+          LLM application/agent traces to Lumi. You can use one of our SDKs or
+          50+ framework integrations. Please follow the quickstart in the
+          documentation to add Lumi to your application.
         </p>
-        <ActionButton href="https://langfuse.com/docs/observability/get-started">
+        <ActionButton href={undefined}>
           Quickstart guide
         </ActionButton>
       </div>
@@ -130,7 +130,7 @@ export default function TracesSetupPage() {
         help: {
           description:
             "Setup tracing to track and analyze your LLM calls. You can create API keys and integrate Langfuse with your application.",
-          href: "https://langfuse.com/docs/observability/overview",
+          href: undefined,
         },
       }}
     >

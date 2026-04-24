@@ -109,7 +109,7 @@ export default function PlaygroundPage() {
           help: {
             description:
               "A sandbox to test and iterate your prompts across multiple windows",
-            href: "https://langfuse.com/docs/prompt-management/features/playground",
+            // href: undefined,
           },
         }}
       >
@@ -145,7 +145,7 @@ export default function PlaygroundPage() {
           help: {
             description:
               "A sandbox to test and iterate your prompts across multiple windows",
-            href: "https://langfuse.com/docs/prompt-management/features/playground",
+            // href: undefined,
           },
           actionButtonsRight: (
             <div className="flex flex-nowrap items-center gap-2">

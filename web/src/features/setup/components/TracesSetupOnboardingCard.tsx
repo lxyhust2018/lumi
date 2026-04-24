@@ -14,7 +14,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 const SKILLS_INSTALL_COMMAND =
-  "Install the Langfuse AI skill from github.com/langfuse/skills and use it to add tracing to this application with Langfuse following best practices.";
+  "Install the Langfuse AI skill from github.com/langfuse/skills and use it to add tracing to this application with Lumi following best practices.";
 const MANUAL_TRACING_DOCS_URL =
   "https://langfuse.com/docs/observability/get-started";
 
@@ -97,7 +97,7 @@ export function TracesSetupOnboardingCard({
         {
           title: "Create API keys",
           description:
-            "Your application needs API keys to send traces to Langfuse.",
+            "Your application needs API keys to send traces to Lumi.",
           content: apiKeys ? (
             <ApiKeyRender
               generatedKeys={apiKeys}
@@ -164,9 +164,7 @@ export function TracesSetupOnboardingCard({
                       projectId,
                     })
                   }
-                >
-                  or follow our docs to set up tracing manually
-                </Link>
+                ></Link>
               </div>
             </>
           ),

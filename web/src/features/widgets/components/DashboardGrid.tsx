@@ -46,7 +46,7 @@ export function DashboardGrid({
   dateRange: { from: Date; to: Date } | undefined;
   filterState: FilterState;
   onDeleteWidget: (tileId: string) => void;
-  dashboardOwner: "LANGFUSE" | "PROJECT" | undefined;
+  dashboardOwner: "LUMI" | "PROJECT" | undefined;
   getWidgetSchedulerId?: (widgetPlacementId: string) => string;
 }) {
   const [rowHeight, setRowHeight] = useState(150);

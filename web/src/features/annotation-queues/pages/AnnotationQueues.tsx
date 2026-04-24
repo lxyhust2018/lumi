@@ -39,8 +39,8 @@ export default function AnnotationQueues() {
         title: "Annotation Queues",
         help: {
           description:
-            "Annotation queues are used to manage scoring workflows for your LLM projects. See docs to learn more.",
-          href: "https://langfuse.com/docs/evaluation/evaluation-methods/annotation",
+            "Annotation queues are used to manage scoring workflows for your LLM projects",
+          // href: undefined,
         },
         actionButtonsRight: (
           <CreateOrEditAnnotationQueueButton

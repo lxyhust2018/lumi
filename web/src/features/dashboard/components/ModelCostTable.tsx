@@ -125,7 +125,7 @@ export const ModelCostTable = ({
         >
           <DocPopup
             description="Calculated multiplying the number of tokens with cost per token for each model."
-            href="https://langfuse.com/docs/model-usage-and-cost"
+            href={undefined}
           />
         </TotalMetric>
       </DashboardTable>

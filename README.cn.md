@@ -3,32 +3,32 @@
 <div align="center">
   <div>
     <h3>
-    <a href="https://langfuse.com/cn">
+    <a href={undefined}>
         <strong>🇨🇳 🤝 🪢</strong>
       </a> · 
       <a href="https://cloud.langfuse.com">
         <strong>Langfuse Cloud</strong>
       </a> · 
-      <a href="https://langfuse.com/docs/deployment/self-host">
+      <a href={undefined}>
         <strong>自托管</strong>
       </a> · 
-      <a href="https://langfuse.com/demo">
+      <a href={undefined}>
         <strong>演示</strong>
       </a>
     </h3>
   </div>
 
   <div>
-    <a href="https://langfuse.com/docs"><strong>文档</strong></a> ·
-    <a href="https://langfuse.com/issues"><strong>报告问题</strong></a> ·
-    <a href="https://langfuse.com/ideas"><strong>功能请求</strong></a> ·
-    <a href="https://langfuse.com/changelog"><strong>更新日志</strong></a> ·
-    <a href="https://langfuse.com/roadmap"><strong>路线图</strong></a> ·
+    <a href={undefined}><strong>文档</strong></a> ·
+    <a href={undefined}><strong>报告问题</strong></a> ·
+    <a href={undefined}><strong>功能请求</strong></a> ·
+    <a href={undefined}><strong>更新日志</strong></a> ·
+    <a href={undefined}><strong>路线图</strong></a> ·
   </div>
   <br/>
   <span>Langfuse 使用 <a href="https://github.com/orgs/langfuse/discussions"><strong>GitHub Discussions</strong></a> 作为支持和功能请求的平台。</span>
   <br/>
-  <span><b>我们正在招聘。</b> <a href="https://langfuse.com/careers"><strong>加入我们</strong></a>，从事产品工程和技术市场职位。</span>
+  <span><b>我们正在招聘。</b> <a href={undefined}><strong>加入我们</strong></a>，从事产品工程和技术市场职位。</span>
   <br/>
   <br/>
   <div>
