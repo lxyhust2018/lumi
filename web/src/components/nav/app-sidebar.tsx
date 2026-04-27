@@ -97,11 +97,7 @@ const DemoBadge = () => {
               tooltip="Use Demo App to create traces"
               variant="cta"
             >
-              <Link
-                href={undefined}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <Link href={undefined} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="h-4 w-4" />
                 <span>Use Demo App</span>
               </Link>

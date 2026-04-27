@@ -83,9 +83,7 @@ export const TracingSetup = ({
           50+ framework integrations. Please follow the quickstart in the
           documentation to add Lumi to your application.
         </p>
-        <ActionButton href={undefined}>
-          Quickstart guide
-        </ActionButton>
+        <ActionButton href={undefined}>Quickstart guide</ActionButton>
       </div>
     </div>
   );

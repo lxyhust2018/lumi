@@ -154,10 +154,7 @@ export const DatasetItemsOnboarding = ({
           </DialogContent>
         </Dialog>
 
-        <Link
-          href={undefined}
-          target="_blank"
-        >
+        <Link href={undefined} target="_blank">
           <DatasetItemEntryPointRow
             icon={<Code className="h-5 w-5" />}
             title="Add via Code"

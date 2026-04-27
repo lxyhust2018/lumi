@@ -81,9 +81,7 @@ export default function MixpanelIntegrationSettings() {
         actionButtonsLeft: <>{status && <StatusBadge type={status} />}</>,
         actionButtonsRight: (
           <Button asChild variant="secondary">
-            <Link href={undefined}>
-              Integration Docs ↗
-            </Link>
+            <Link href={undefined}>Integration Docs ↗</Link>
           </Button>
         ),
       }}

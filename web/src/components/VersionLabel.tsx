@@ -175,10 +175,7 @@ export const VersionLabel = ({ className }: { className?: string }) => {
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <Link
-                href={undefined}
-                target="_blank"
-              >
+              <Link href={undefined} target="_blank">
                 <HardDriveDownload size={16} className="mr-2" />
                 Update
               </Link>

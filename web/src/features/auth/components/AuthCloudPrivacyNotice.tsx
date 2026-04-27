@@ -13,19 +13,11 @@ export const CloudPrivacyNotice = ({ action }: { action: string }) =>
         Terms and Conditions
       </a>
       ,{" "}
-      <a
-        href={undefined}
-        rel="noopener noreferrer"
-        className="italic"
-      >
+      <a href={undefined} rel="noopener noreferrer" className="italic">
         Privacy Policy
       </a>
       , and{" "}
-      <a
-        href={undefined}
-        rel="noopener noreferrer"
-        className="italic"
-      >
+      <a href={undefined} rel="noopener noreferrer" className="italic">
         Cookie Policy
       </a>
       . You also confirm that the entered data is accurate.

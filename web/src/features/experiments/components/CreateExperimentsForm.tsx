@@ -101,11 +101,7 @@ export const CreateExperimentsForm = ({
           <DialogDescription>
             Experiments allow you to test iterations of your application or
             prompt on a dataset. Learn more about experiments{" "}
-            <Link
-              href={undefined}
-              target="_blank"
-              className="underline"
-            >
+            <Link href={undefined} target="_blank" className="underline">
               here
             </Link>
             .
@@ -145,9 +141,7 @@ export const CreateExperimentsForm = ({
                     capture("dataset_run:view_prompt_experiment_docs")
                   }
                 >
-                  <Link href={undefined}>
-                    View Docs
-                  </Link>
+                  <Link href={undefined}>View Docs</Link>
                 </Button>
               </CardFooter>
             </Card>
@@ -197,10 +191,7 @@ export const CreateExperimentsForm = ({
                     capture("dataset_run:view_custom_experiment_docs")
                   }
                 >
-                  <Link
-                    href={undefined}
-                    target="_blank"
-                  >
+                  <Link href={undefined} target="_blank">
                     View Docs
                   </Link>
                 </Button>

@@ -78,9 +78,7 @@ export default function PosthogIntegrationSettings() {
         actionButtonsLeft: <>{status && <StatusBadge type={status} />}</>,
         actionButtonsRight: (
           <Button asChild variant="secondary">
-            <Link href={undefined}>
-              Integration Docs ↗
-            </Link>
+            <Link href={undefined}>Integration Docs ↗</Link>
           </Button>
         ),
       }}

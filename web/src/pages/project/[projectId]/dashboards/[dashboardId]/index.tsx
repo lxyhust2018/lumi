@@ -421,9 +421,7 @@ export default function DashboardDetail() {
         headerProps={{
           title:
             (dashboard.data?.name || "Dashboard") +
-            (dashboard.data?.owner === "LUMI"
-              ? " (Lumi Maintained)"
-              : ""),
+            (dashboard.data?.owner === "LUMI" ? " (Lumi Maintained)" : ""),
           breadcrumb: [
             {
               name: "Dashboards",

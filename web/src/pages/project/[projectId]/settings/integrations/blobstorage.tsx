@@ -110,10 +110,7 @@ export default function BlobStorageIntegrationSettings() {
         ),
         actionButtonsRight: (
           <Button asChild variant="secondary">
-            <Link
-              href={undefined}
-              target="_blank"
-            >
+            <Link href={undefined} target="_blank">
               Integration Docs ↗
             </Link>
           </Button>

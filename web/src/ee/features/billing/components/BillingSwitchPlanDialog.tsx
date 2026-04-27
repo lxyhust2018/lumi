@@ -75,10 +75,7 @@ export const BillingSwitchPlanDialog = ({
         <DialogHeader>
           <div className="flex flex-row items-center justify-between">
             <DialogTitle>Plans</DialogTitle>
-            <ActionButton
-              variant="secondary"
-              href={undefined}
-            >
+            <ActionButton variant="secondary" href={undefined}>
               Comparison of plans ↗
             </ActionButton>
           </div>
