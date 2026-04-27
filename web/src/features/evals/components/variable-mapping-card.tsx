@@ -610,7 +610,7 @@ export const VariableMappingCard = ({
                               <VariableMappingDescription
                                 title="Object"
                                 description="Type of object to retrieve the data from."
-                                href={undefined}
+                                href="#"
                               />
                               <div className="w-2/3">
                                 <Input

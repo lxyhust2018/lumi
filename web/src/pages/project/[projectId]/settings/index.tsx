@@ -291,7 +291,7 @@ const Integrations = (props: { projectId: string }) => {
               Configure
             </ActionButton>
             <Button asChild variant="ghost">
-              <Link href={undefined} target="_blank">
+              <Link href="#" target="_blank">
                 Integration Docs ↗
               </Link>
             </Button>
@@ -313,7 +313,7 @@ const Integrations = (props: { projectId: string }) => {
               Configure
             </ActionButton>
             <Button asChild variant="ghost">
-              <Link href={undefined} target="_blank">
+              <Link href="#" target="_blank">
                 Integration Docs ↗
               </Link>
             </Button>
@@ -337,7 +337,7 @@ const Integrations = (props: { projectId: string }) => {
               Configure
             </ActionButton>
             <Button asChild variant="ghost">
-              <Link href={undefined} target="_blank">
+              <Link href="#" target="_blank">
                 Integration Docs ↗
               </Link>
             </Button>

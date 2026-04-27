@@ -40,7 +40,7 @@ export function ScoresOnboarding() {
       valuePropositions={valuePropositions}
       // secondaryAction={{
       //   label: "Learn More",
-      //   href: undefined,
+      //   href: "#",
       // }}
     />
   );

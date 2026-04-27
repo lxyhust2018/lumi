@@ -48,7 +48,7 @@ export function EvaluatorsOnboarding({ projectId }: EvaluatorsOnboardingProps) {
       }}
       // secondaryAction={{
       //   label: "Learn More",
-      //   href: undefined,
+      //   href: "#",
       // }}
     />
   );

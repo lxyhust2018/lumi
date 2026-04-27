@@ -140,7 +140,7 @@ export function CloudRegionSwitch({
               The Business Associate Agreement (BAA) is only effective on the
               Cloud Pro and Teams plans.{" "}
               <a
-                href={undefined}
+                href="#"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary-accent hover:text-hover-primary-accent underline"
@@ -194,7 +194,7 @@ const DataRegionInfo = () => (
           <p>
             Learn more about{" "}
             <a
-              href={undefined}
+              href="#"
               target="_blank"
               rel="noopener noreferrer"
               className="text-primary-accent underline"
@@ -203,7 +203,7 @@ const DataRegionInfo = () => (
             </a>{" "}
             and{" "}
             <a
-              href={undefined}
+              href="#"
               target="_blank"
               rel="noopener noreferrer"
               className="text-primary-accent underline"

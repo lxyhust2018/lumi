@@ -244,11 +244,7 @@ export const NewPromptForm: React.FC<NewPromptFormProps> = (props) => {
                     <FormDescription>
                       Use slashes &apos;/&apos; in prompt names to organize them
                       into{" "}
-                      <a
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        href={undefined}
-                      >
+                      <a target="_blank" rel="noopener noreferrer" href="#">
                         <i>folders</i>
                       </a>
                       .

@@ -56,7 +56,7 @@ export const NewPrompt = () => {
         help: {
           description:
             "Manage and version your prompts in Lumi. Edit and update them via the UI and SDK. Retrieve the production version via the SDKs. ",
-          // href: undefined,
+          // href: "#",
         },
         breadcrumb: breadcrumb,
       }}

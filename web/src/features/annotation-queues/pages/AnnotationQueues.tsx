@@ -40,7 +40,7 @@ export default function AnnotationQueues() {
         help: {
           description:
             "Annotation queues are used to manage scoring workflows for your LLM projects",
-          // href: undefined,
+          // href: "#",
         },
         actionButtonsRight: (
           <CreateOrEditAnnotationQueueButton

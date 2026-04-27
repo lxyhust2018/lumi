@@ -533,7 +533,7 @@ export default function ScoresTable({
       id: "userId",
       headerTooltip: {
         description: "The user ID associated with the trace.",
-        href: undefined,
+        href: "#",
       },
       enableHiding: true,
       enableSorting: true,
@@ -604,7 +604,7 @@ export default function ScoresTable({
       headerTooltip: {
         description: "Add metadata to scores to track additional information.",
         // TODO: docs for metadata on scores
-        href: undefined,
+        href: "#",
       },
       cell: ({ row }) => {
         const scoreId: ScoresTableRow["id"] = row.getValue("id");
@@ -660,7 +660,7 @@ export default function ScoresTable({
       id: "jobConfigurationId",
       headerTooltip: {
         description: "The Job Configuration ID associated with the trace.",
-        href: undefined,
+        href: "#",
       },
       enableHiding: true,
       enableSorting: false,
@@ -898,7 +898,7 @@ export default function ScoresTable({
                 <div className="flex flex-col items-center">
                   <span>No scores found.</span>
                   <a
-                    href={undefined}
+                    href="#"
                     className="text-primary pointer-events-auto italic underline"
                     target="_blank"
                     rel="noopener noreferrer"

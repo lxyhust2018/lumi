@@ -150,7 +150,7 @@ export const UsageThresholdUpcomingEnforcementEmailTemplate = ({
               <Text className="text-gray-700 text-sm leading-6 mt-4">
                 <strong>Startup Program:</strong> Eligible startups get 50% off
                 for their first year.{" "}
-                <a href={undefined} className="text-blue-600 underline">
+                <a href="#" className="text-blue-600 underline">
                   Learn more →
                 </a>
               </Text>

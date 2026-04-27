@@ -25,7 +25,7 @@ export default function Widgets() {
         title: "Widgets",
         help: {
           description: "Manage and create widgets for your dashboard.",
-          href: undefined,
+          href: "#",
         },
         tabsProps: {
           tabs: getDashboardTabs(projectId),

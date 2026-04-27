@@ -154,7 +154,7 @@ export const DatasetItemsOnboarding = ({
           </DialogContent>
         </Dialog>
 
-        <Link href={undefined} target="_blank">
+        <Link href="#" target="_blank">
           <DatasetItemEntryPointRow
             icon={<Code className="h-5 w-5" />}
             title="Add via Code"
@@ -170,7 +170,7 @@ export const DatasetItemsOnboarding = ({
           docPopup={{
             description:
               "Creating items from production data is supported on single trace level. Click to view docs for more details.",
-            href: undefined,
+            href: "#",
           }}
         />
       </div>

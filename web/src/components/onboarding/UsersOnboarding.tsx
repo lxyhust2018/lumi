@@ -15,7 +15,7 @@ export function UsersOnboarding() {
           traces.
         </p>
         <ActionButton
-          href={undefined}
+          href="#"
           variant="default"
         >
           Read the docs

@@ -95,7 +95,7 @@ export function DefaultEvalModelSetup({ projectId }: { projectId: string }) {
                 connection for scoring. This default is used by all templates
                 that don&apos;t specify their own model.{" "}
                 <a
-                  href={undefined}
+                  href="#"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="underline"

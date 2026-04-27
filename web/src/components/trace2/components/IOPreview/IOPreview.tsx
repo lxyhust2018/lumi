@@ -321,7 +321,7 @@ export function IOPreview({
             <ActionButton
               variant="outline"
               size="sm"
-              href={undefined}
+              href="#"
               trackingEventName="notification:click_link"
               trackingProps={{ notification_id: EMPTY_IO_ALERT_ID }}
             >

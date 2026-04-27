@@ -51,7 +51,7 @@ export function DatasetsOnboarding({ projectId }: { projectId: string }) {
       }}
       // secondaryAction={{
       //   label: "Learn More",
-      //   href: undefined,
+      //   href: "#",
       // }}
     />
   );

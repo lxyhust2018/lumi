@@ -75,7 +75,7 @@ export const BillingSwitchPlanDialog = ({
         <DialogHeader>
           <div className="flex flex-row items-center justify-between">
             <DialogTitle>Plans</DialogTitle>
-            <ActionButton variant="secondary" href={undefined}>
+            <ActionButton variant="secondary" href="#">
               Comparison of plans ↗
             </ActionButton>
           </div>
@@ -129,7 +129,7 @@ export const BillingSwitchPlanDialog = ({
                         <div className="text-muted-foreground text-sm">
                           + {product.checkout?.usagePrice},{" "}
                           <a
-                            href={undefined}
+                            href="#"
                             target="_blank"
                             rel="noreferrer"
                             className="underline"
@@ -153,7 +153,7 @@ export const BillingSwitchPlanDialog = ({
                       </ul>
                     </div>
                     <Link
-                      href={undefined}
+                      href="#"
                       target="_blank"
                       className="text-muted-foreground hover:text-foreground mt-auto block py-4 text-sm"
                     >

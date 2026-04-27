@@ -3,32 +3,32 @@
 <div align="center">
    <div>
       <h3>
-          <a href={undefined}>
+          <a href="#">
             <strong>🇯🇵 🤝 🪢</strong>
          </a> · 
          <a href="https://cloud.langfuse.com">
             <strong>Langfuse Cloud</strong>
          </a> · 
-         <a href={undefined}>
+         <a href="#">
             <strong>セルフホスティング</strong>
          </a> · 
-         <a href={undefined}>
+         <a href="#">
             <strong>デモ</strong>
          </a>
       </h3>
    </div>
 
    <div>
-      <a href={undefined}><strong>ドキュメント</strong></a> ·
-      <a href={undefined}><strong>バグ報告</strong></a> ·
-      <a href={undefined}><strong>機能リクエスト</strong></a> ·
-      <a href={undefined}><strong>変更履歴</strong></a> ·
-      <a href={undefined}><strong>ロードマップ</strong></a> ·
+      <a href="#"><strong>ドキュメント</strong></a> ·
+      <a href="#"><strong>バグ報告</strong></a> ·
+      <a href="#"><strong>機能リクエスト</strong></a> ·
+      <a href="#"><strong>変更履歴</strong></a> ·
+      <a href="#"><strong>ロードマップ</strong></a> ·
    </div>
    <br/>
    <span>Langfuseは、サポートと機能リクエストのために <a href="https://github.com/orgs/langfuse/discussions"><strong>GitHub Discussions</strong></a> を利用しています。</span>
    <br/>
-   <span><b>We're hiring.</b> <a href={undefined}><strong>チームに加わる</strong></a> （製品エンジニアリングおよびテクニカルGTMのポジション）への応募をお待ちしています。</span>
+   <span><b>We're hiring.</b> <a href="#"><strong>チームに加わる</strong></a> （製品エンジニアリングおよびテクニカルGTMのポジション）への応募をお待ちしています。</span>
    <br/>
    <br/>
    <div>

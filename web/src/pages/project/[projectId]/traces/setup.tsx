@@ -83,7 +83,7 @@ export const TracingSetup = ({
           50+ framework integrations. Please follow the quickstart in the
           documentation to add Lumi to your application.
         </p>
-        <ActionButton href={undefined}>Quickstart guide</ActionButton>
+        <ActionButton href="#">Quickstart guide</ActionButton>
       </div>
     </div>
   );
@@ -128,7 +128,7 @@ export default function TracesSetupPage() {
         help: {
           description:
             "Setup tracing to track and analyze your LLM calls. You can create API keys and integrate Langfuse with your application.",
-          href: undefined,
+          href: "#",
         },
       }}
     >

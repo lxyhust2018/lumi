@@ -3,32 +3,32 @@
 <div align="center">
    <div>
       <h3>
-        <a href={undefined}>
+        <a href="#">
             <strong>Langfuse Is Doubling Down On Open Source</strong>
          </a> <br> <br>
          <a href="https://cloud.langfuse.com">
             <strong>Langfuse Cloud</strong>
          </a> · 
-         <a href={undefined}>
+         <a href="#">
             <strong>Self Host</strong>
          </a> · 
-         <a href={undefined}>
+         <a href="#">
             <strong>Demo</strong>
          </a>
       </h3>
    </div>
 
    <div>
-      <a href={undefined}><strong>Docs</strong></a> ·
-      <a href={undefined}><strong>Report Bug</strong></a> ·
-      <a href={undefined}><strong>Feature Request</strong></a> ·
-      <a href={undefined}><strong>Changelog</strong></a> ·
-      <a href={undefined}><strong>Roadmap</strong></a> ·
+      <a href="#"><strong>Docs</strong></a> ·
+      <a href="#"><strong>Report Bug</strong></a> ·
+      <a href="#"><strong>Feature Request</strong></a> ·
+      <a href="#"><strong>Changelog</strong></a> ·
+      <a href="#"><strong>Roadmap</strong></a> ·
    </div>
    <br/>
    <span>Langfuse uses <a href="https://github.com/orgs/langfuse/discussions"><strong>GitHub Discussions</strong></a>  for Support and Feature Requests.</span>
    <br/>
-   <span><b>We're hiring.</b> <a href={undefined}><strong>Join us</strong></a> in product engineering and technical go-to-market roles.</span>
+   <span><b>We're hiring.</b> <a href="#"><strong>Join us</strong></a> in product engineering and technical go-to-market roles.</span>
    <br/>
    <br/>
    <div>

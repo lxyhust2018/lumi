@@ -394,11 +394,7 @@ export const UpsertModelFormDialog = (({
                       a generation if no unit counts are ingested. This is
                       useful for e.g. streamed OpenAI completions. For details
                       on the supported tokenizers, see the{" "}
-                      <Link
-                        href={undefined}
-                        className="underline"
-                        target="_blank"
-                      >
+                      <Link href="#" className="underline" target="_blank">
                         docs
                       </Link>
                       .
@@ -422,11 +418,7 @@ export const UpsertModelFormDialog = (({
                       <FormDescription>
                         The config for the tokenizer. Required for openai. See
                         the{" "}
-                        <Link
-                          href={undefined}
-                          className="underline"
-                          target="_blank"
-                        >
+                        <Link href="#" className="underline" target="_blank">
                           docs
                         </Link>{" "}
                         for details.

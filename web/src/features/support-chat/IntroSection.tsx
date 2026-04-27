@@ -67,7 +67,7 @@ export function IntroSection({
         </p>
 
         <RainbowButton asChild>
-          <a href={undefined} target="_blank" rel="noopener">
+          <a href="#" target="_blank" rel="noopener">
             Chat with AI
           </a>
         </RainbowButton>
@@ -132,12 +132,12 @@ export function IntroSection({
             {!uiCustomization?.supportHref && (
               <>
                 <Button variant="outline" asChild>
-                  <a href={undefined} target="_blank" rel="noopener">
+                  <a href="#" target="_blank" rel="noopener">
                     Feature request
                   </a>
                 </Button>
                 <Button variant="outline" asChild>
-                  <a href={undefined} target="_blank" rel="noopener">
+                  <a href="#" target="_blank" rel="noopener">
                     Report a bug
                   </a>
                 </Button>
@@ -179,17 +179,17 @@ export function IntroSection({
               feedback with the community.
             </p>
             <Button variant="outline" asChild>
-              <a href={undefined} target="_blank" rel="noopener">
+              <a href="#" target="_blank" rel="noopener">
                 <Github className="mr-2 h-4 w-4" /> Get Help ↗
               </a>
             </Button>
             <Button variant="outline" asChild>
-              <a href={undefined} target="_blank" rel="noopener">
+              <a href="#" target="_blank" rel="noopener">
                 <Lightbulb className="mr-2 h-4 w-4" /> Feature request ↗
               </a>
             </Button>
             <Button variant="outline" asChild>
-              <a href={undefined} target="_blank" rel="noopener">
+              <a href="#" target="_blank" rel="noopener">
                 <Bug className="mr-2 h-4 w-4" /> Report a bug ↗
               </a>
             </Button>
@@ -209,13 +209,13 @@ export function IntroSection({
           </p>
           <div className="mt-3 grid grid-cols-1 gap-2">
             <Button asChild variant="ghost" className="justify-start px-1.5">
-              <a href={undefined} target="_blank" rel="noopener">
+              <a href="#" target="_blank" rel="noopener">
                 <Github className="mr-2 h-4 w-4" /> GitHub ↗
               </a>
             </Button>
             <Button asChild variant="ghost" className="justify-start px-1.5">
               <a
-                href={undefined}
+                href="#"
                 target="_blank"
                 rel="noopener"
                 className="flex items-center"

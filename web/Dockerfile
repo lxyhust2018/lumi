@@ -49,6 +49,11 @@ COPY --from=pruner /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
 COPY --from=pruner /app/out/pnpm-workspace.yaml ./pnpm-workspace.yaml
 COPY --from=pruner /app/out/json/ .
 
+RUN pnpm config set registry https://registry.npmmirror.com
+
+ENV PRISMA_ENGINES_MIRROR=https://npmmirror.com/mirrors/prisma
+
+ENV SHARP_DIST_BASE_URL=https://npmmirror.com/mirrors/sharp-libvips/
 RUN pnpm install --frozen-lockfile
 
 ENV DOCKER_BUILD 1

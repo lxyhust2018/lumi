@@ -36,7 +36,7 @@ export default function TemplatesPage() {
         title: "LLM-as-a-Judge Evaluators",
         help: {
           description: "View all langfuse managed and custom evaluators.",
-          href: undefined,
+          href: "#",
         },
         tabsProps: {
           tabs: getEvalsTabs(projectId),

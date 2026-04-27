@@ -55,7 +55,7 @@ export function AnnotationQueuesOnboarding({
       }}
       // secondaryAction={{
       //   label: "Learn More",
-      //   href: undefined,
+      //   href: "#",
       // }}
     />
   );

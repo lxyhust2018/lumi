@@ -122,7 +122,7 @@ export default function ModelDetailPage() {
         title: model.modelName,
         help: {
           description: "Model configuration and pricing details",
-          href: undefined,
+          href: "#",
         },
         breadcrumb: [
           {

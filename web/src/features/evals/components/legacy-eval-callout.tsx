@@ -50,7 +50,7 @@ export function LegacyEvalCallout({
     >
       <span>This evaluator </span>
       <span className="text-dark-blue hover:opacity-80">
-        <Link href={undefined} target="_blank" rel="noopener noreferrer">
+        <Link href="#" target="_blank" rel="noopener noreferrer">
           requires changes{" "}
         </Link>
       </span>

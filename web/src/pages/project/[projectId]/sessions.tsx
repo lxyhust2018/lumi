@@ -53,7 +53,7 @@ export default function Sessions() {
               conversation or thread. To begin, add a sessionId to the trace.
               See{" "}
               <a
-                href={undefined}
+                href="#"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="decoration-primary/30 hover:decoration-primary underline"
@@ -64,7 +64,7 @@ export default function Sessions() {
               to learn more.
             </>
           ),
-          href: undefined,
+          href: "#",
         },
       }}
       scrollable={showOnboarding}

@@ -110,7 +110,7 @@ export const stripeProducts: StripeProduct[] = [
       ],
       cta: {
         label: "Contact Sales",
-        href: undefined,
+        href: "#",
       },
     },
   },

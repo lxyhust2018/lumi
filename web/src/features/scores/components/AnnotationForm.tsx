@@ -184,7 +184,7 @@ function AnnotateHeader({
       title="Annotate"
       help={{
         description,
-        href: undefined,
+        href: "#",
         className: "leading-relaxed",
       }}
       actionButtons={[

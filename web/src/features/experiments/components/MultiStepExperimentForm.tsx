@@ -430,7 +430,7 @@ export const MultiStepExperimentForm = ({
         <DialogDescription>
           Run an experiment to evaluate prompts and model configurations against
           a dataset. See{" "}
-          <Link href={undefined} target="_blank" className="underline">
+          <Link href="#" target="_blank" className="underline">
             documentation
           </Link>{" "}
           to learn more.

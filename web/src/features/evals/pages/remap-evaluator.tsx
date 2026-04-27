@@ -157,7 +157,7 @@ export default function RemapEvaluatorPage() {
             Review your legacy evaluator on the left and configure the new eval
             settings on the right.{" "}
             <a
-              href={undefined}
+              href="#"
               target="_blank"
               rel="noopener noreferrer"
               className="text-dark-blue font-medium hover:opacity-80"

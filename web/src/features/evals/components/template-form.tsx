@@ -547,7 +547,7 @@ export const InnerEvalTemplateForm = (props: {
                           used by all templates that don&apos;t specify their
                           own model.{" "}
                           <a
-                            href={undefined}
+                            href="#"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="underline"

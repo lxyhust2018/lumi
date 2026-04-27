@@ -64,7 +64,7 @@ export default function EvaluatorsPage() {
           help: {
             description:
               "Configure a lumi managed or custom evaluator to evaluate incoming traces.",
-            // href: undefined,
+            // href: "#",
           },
         }}
         scrollable
@@ -82,7 +82,7 @@ export default function EvaluatorsPage() {
           help: {
             description:
               "Configure a lumi managed or custom evaluator to evaluate incoming traces.",
-            // href: undefined,
+            // href: "#",
           },
           tabsProps: {
             tabs: getEvalsTabs(projectId),

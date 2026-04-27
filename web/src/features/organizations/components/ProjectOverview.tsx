@@ -272,7 +272,7 @@ export const OrganizationProjectOverview = () => {
         help: {
           description:
             "Organizations help you manage access to projects. Each organization can have multiple projects and team members with different roles.",
-          href: undefined,
+          href: "#",
         },
         breadcrumb: [
           {
@@ -351,13 +351,13 @@ const Onboarding = () => {
           </Button>
         )}
         <Button variant="secondary" asChild>
-          <Link href={undefined} target="_blank">
+          <Link href="#" target="_blank">
             <BookOpen className="mr-2 h-4 w-4" aria-hidden="true" />
             Docs
           </Link>
         </Button>
         <Button variant="secondary" asChild>
-          <Link href={undefined} target="_blank">
+          <Link href="#" target="_blank">
             <MessageSquareText className="mr-2 h-4 w-4" aria-hidden="true" />
             Ask AI
           </Link>

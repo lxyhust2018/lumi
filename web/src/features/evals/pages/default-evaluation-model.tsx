@@ -24,7 +24,7 @@ export default function DefaultEvaluationModelPage() {
         title: "Default Evaluation Model",
         help: {
           description: "Configure a default evaluation model for your project.",
-          href: undefined,
+          href: "#",
         },
         breadcrumb: [
           {

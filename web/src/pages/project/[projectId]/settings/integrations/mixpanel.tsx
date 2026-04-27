@@ -81,7 +81,7 @@ export default function MixpanelIntegrationSettings() {
         actionButtonsLeft: <>{status && <StatusBadge type={status} />}</>,
         actionButtonsRight: (
           <Button asChild variant="secondary">
-            <Link href={undefined}>Integration Docs ↗</Link>
+            <Link href="#">Integration Docs ↗</Link>
           </Button>
         ),
       }}
@@ -273,7 +273,7 @@ const MixpanelIntegrationSettingsForm = ({
                       ))}
                       <div className="border-t pt-2">
                         <a
-                          href={undefined}
+                          href="#"
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-muted-foreground hover:text-primary inline-flex items-center gap-1 text-xs hover:underline"

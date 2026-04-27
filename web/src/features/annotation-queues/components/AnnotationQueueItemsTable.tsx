@@ -468,7 +468,7 @@ export function AnnotationQueueItemsTable({
         help={{
           description:
             "Add traces and/or observations to your annotation queue to have them annotated by your team across predefined dimensions.",
-          href: undefined,
+          href: "#",
         }}
         pagination={{
           totalCount: items.data?.totalItems ?? null,
