@@ -3,23 +3,87 @@ fuser -k 3000/tcp > /dev/null 2>&1
 fuser -k 3001/tcp > /dev/null 2>&1
 mkdir -p /root/workspace/lumi/logs
 
+# ============================================================
+# 持久化目录：所有运行时数据 & 备份都放在 /hpfu 挂载盘
+# ============================================================
+export DATA_DIR=/hpfu/lumi-data
+export BACKUP_DIR=/hpfu/lumi-backup
+mkdir -p \
+  "$DATA_DIR/postgres" \
+  "$DATA_DIR/clickhouse" \
+  "$DATA_DIR/clickhouse-logs" \
+  "$DATA_DIR/redis" \
+  "$DATA_DIR/minio" \
+  "$BACKUP_DIR/postgres" \
+  "$BACKUP_DIR/clickhouse" \
+  "$BACKUP_DIR/minio"
+
+# ---- PostgreSQL: 把数据目录软链到 /hpfu ----
+# 兼容 Debian (/var/lib/postgresql/<ver>/main) 与 RHEL (/var/lib/pgsql/<ver>/data)
+resolve_pg_data_dir() {
+  local d
+  d=$(ls -d /var/lib/postgresql/*/main 2>/dev/null | sort -V | tail -n1)
+  [ -z "$d" ] && d=$(ls -d /var/lib/pgsql/*/data 2>/dev/null | sort -V | tail -n1)
+  [ -z "$d" ] && [ -d /var/lib/pgsql/data ] && d=/var/lib/pgsql/data
+  [ -z "$d" ] && [ -d /var/lib/postgresql/data ] && d=/var/lib/postgresql/data
+  echo "$d"
+}
+PG_DATA_DIR=$(resolve_pg_data_dir)
+if [ -n "$PG_DATA_DIR" ] && [ ! -L "$PG_DATA_DIR" ]; then
+  service postgresql stop > /dev/null 2>&1 || true
+  if [ -d "$PG_DATA_DIR" ] && [ -z "$(ls -A "$DATA_DIR/postgres" 2>/dev/null)" ]; then
+    cp -a "$PG_DATA_DIR"/. "$DATA_DIR/postgres"/
+  fi
+  # sanity: 只在确认路径形如 /var/lib/.../{main,data} 时才删，避免变量异常时误删
+  case "$PG_DATA_DIR" in
+    /var/lib/postgresql/*/main|/var/lib/pgsql/*/data|/var/lib/postgresql/data|/var/lib/pgsql/data)
+      rm -rf "$PG_DATA_DIR"
+      ln -s "$DATA_DIR/postgres" "$PG_DATA_DIR"
+      chown -h postgres:postgres "$PG_DATA_DIR" 2>/dev/null || true
+      chown -R postgres:postgres "$DATA_DIR/postgres" 2>/dev/null || true
+      ;;
+    *)
+      echo "[start.sh] WARN: refusing to swap unexpected PG_DATA_DIR=$PG_DATA_DIR"
+      ;;
+  esac
+fi
+
+# ---- Redis: 数据目录软链到 /hpfu，并启用 AOF 持久化 ----
+if [ ! -L /var/lib/redis ]; then
+  service redis-server stop > /dev/null 2>&1 || service redis stop > /dev/null 2>&1 || true
+  if [ -d /var/lib/redis ] && [ -z "$(ls -A "$DATA_DIR/redis" 2>/dev/null)" ]; then
+    cp -a /var/lib/redis/. "$DATA_DIR/redis"/ 2>/dev/null || true
+  fi
+  rm -rf /var/lib/redis
+  ln -s "$DATA_DIR/redis" /var/lib/redis
+  chown -h redis:redis /var/lib/redis 2>/dev/null || true
+  chown -R redis:redis "$DATA_DIR/redis" 2>/dev/null || true
+fi
+REDIS_CONF=$(ls /etc/redis/redis.conf /etc/redis.conf 2>/dev/null | head -n1)
+if [ -n "$REDIS_CONF" ]; then
+  grep -q '^appendonly yes' "$REDIS_CONF" || \
+    (sed -i 's/^appendonly .*/appendonly yes/' "$REDIS_CONF"; \
+     grep -q '^appendonly yes' "$REDIS_CONF" || echo 'appendonly yes' >> "$REDIS_CONF")
+fi
+
 service postgresql start
 service redis-server start
 
 echo "Starting ClickHouse..."
-mkdir -p /var/lib/clickhouse
+mkdir -p "$DATA_DIR/clickhouse" "$DATA_DIR/clickhouse-logs"
+chown -R clickhouse:clickhouse "$DATA_DIR/clickhouse" "$DATA_DIR/clickhouse-logs" 2>/dev/null || true
 export TZ=UTC
-cat << 'EOF' > /root/workspace/lumi/clickhouse-config.xml
+cat << EOF > /root/workspace/lumi/clickhouse-config.xml
 <clickhouse>
     <logger>
         <level>information</level>
         <console>1</console>
-        <log>/root/workspace/lumi/clickhouse-server.log</log>
+        <log>${DATA_DIR}/clickhouse-logs/clickhouse-server.log</log>
     </logger>
-    
+
     <http_port>8123</http_port>
     <tcp_port>9005</tcp_port>
-    <path>/var/lib/clickhouse/</path>
+    <path>${DATA_DIR}/clickhouse/</path>
     
     <users>
         <default>
@@ -43,7 +107,17 @@ cat << 'EOF' > /root/workspace/lumi/clickhouse-config.xml
 </clickhouse>
 EOF
 /usr/local/bin/clickhouse server --config-file=/root/workspace/lumi/clickhouse-config.xml --daemon
-sleep 5
+
+# 等 CK 真正可服务，最多 60s（冷启动/GPFS 加载需要时间）
+echo "Waiting for ClickHouse to be ready ..."
+for i in $(seq 1 60); do
+  if clickhouse client --port 9005 --user default --password lumi_password \
+       --query "SELECT 1" >/dev/null 2>&1; then
+    echo "ClickHouse ready in ${i}s"
+    break
+  fi
+  sleep 1
+done
 
 # ck建表
 cd /root/workspace/lumi/packages/shared
@@ -52,11 +126,11 @@ export CLICKHOUSE_MIGRATION_URL="clickhouse://default:lumi_password@127.0.0.1:90
 pnpm run ch:up
 
 echo "Starting MinIO..."
-mkdir -p /data/minio
+mkdir -p "$DATA_DIR/minio"
 export MINIO_ROOT_USER="admin"
 export MINIO_ROOT_PASSWORD="password123"
 pkill minio
-nohup /usr/local/bin/minio server /data/minio \
+nohup /usr/local/bin/minio server "$DATA_DIR/minio" \
     --address ":9000" \
     --console-address ":9001" \
     > /root/workspace/lumi/logs/minio.log 2>&1 &
@@ -96,6 +170,16 @@ set -a
 source .env
 set +a
 
+# 等 PG 真正可连，最多 30s
+echo "Waiting for PostgreSQL to be ready ..."
+for i in $(seq 1 30); do
+  if pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
+    echo "PostgreSQL ready in ${i}s"
+    break
+  fi
+  sleep 1
+done
+
 export DATABASE_URL="postgresql://postgres:lumi_password@127.0.0.1:5432/langfuse"
 export DIRECT_URL="postgresql://postgres:lumi_password@127.0.0.1:5432/langfuse"
 export REDIS_HOST="127.0.0.1"
@@ -126,12 +210,10 @@ if [ "$ROLE" = "worker" ]; then
   nohup npm run worker > /root/workspace/lumi/logs/worker.log 2>&1 &
 else
   echo "🚀 Rebuilding Langfuse Web to inject basePath (This may take a minute)..."
-  # 【关键修复 1】必须重新 build，把长前缀刻进静态资源里！
-  # 根据你之前的日志，如果你的 web 目录在 /root/workspace/lumi/web，建议进目录执行 build，或者在当前目录跑。这里以 pnpm/npm 通用逻辑为例：
+
   npm run build || pnpm run build
   
   echo "🛡️ Creating and starting internal Bridge Proxy..."
-  # 【关键修复 2】直接用 shell 脚本动态生成一个 bridge.js 补丁
   cat << 'EOF' > bridge.js
 const http = require('http');
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH;
@@ -154,6 +236,4 @@ EOF
   # 【关键修复 3】让出 3000 端口，把实际应用跑在 3001
   export PORT=3001 
   nohup npm run start > /root/workspace/lumi/logs/web.log 2>&1 &
-  sleep 5
-  nohup node bridge.js > /root/workspace/lumi/logs/bridge.log 2>&1 &
 fi
