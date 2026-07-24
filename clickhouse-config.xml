@@ -1,0 +1,35 @@
+<clickhouse>
+    <logger>
+        <level>information</level>
+        <console>1</console>
+        <log>/hpfu/lumi-data/clickhouse-logs/clickhouse-server.log</log>
+    </logger>
+
+    <http_port>8123</http_port>
+    <tcp_port>9005</tcp_port>
+    <path>/hpfu/lumi-data/clickhouse/</path>
+
+    <!-- Listen on all interfaces so web/worker pods can reach CH over the network. -->
+    <listen_host>0.0.0.0</listen_host>
+    <listen_try>1</listen_try>
+
+    <users>
+        <default>
+            <password>lumi_password</password>
+            <networks>
+                <ip>0.0.0.0</ip>
+                <ip>::/0</ip>
+            </networks>
+            <profile>default</profile>
+            <quota>default</quota>
+        </default>
+    </users>
+
+    <profiles>
+        <default/>
+    </profiles>
+
+    <quotas>
+        <default/>
+    </quotas>
+</clickhouse>

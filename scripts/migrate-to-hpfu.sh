@@ -36,7 +36,7 @@ export TZ=UTC
 
 DATA_DIR=${DATA_DIR:-/hpfu/lumi-data}
 BACKUP_DIR=${BACKUP_DIR:-/hpfu/lumi-backup}
-LOG_DIR=${LOG_DIR:-/root/workspace/lumi/logs}
+LOG_DIR=${LOG_DIR:-/opt/lumi/logs}
 TS=$(date +%F_%H%M%S)
 
 # 服务连接（用于备份和验证）
@@ -377,7 +377,7 @@ migrate_postgres() {
 #   - 失败时打印日志最后 30 行，方便定位
 # ------------------------------------------------------------
 migrate_clickhouse() {
-  local cfg=/root/workspace/lumi/clickhouse-config.xml
+  local cfg=/opt/lumi/clickhouse-config.xml
   [ -f "$cfg" ] || die "[ch] config $cfg not found"
   if grep -q "<path>${DATA_DIR}/clickhouse/</path>" "$cfg" 2>/dev/null; then
     info "[ch] config already points to $DATA_DIR, skip"; return
@@ -452,7 +452,7 @@ migrate_clickhouse() {
     err "[ch] CK didn't become ready in 60s"
     err "       last 30 lines of $DATA_DIR/clickhouse-logs/clickhouse-server.log:"
     tail -30 "$DATA_DIR/clickhouse-logs/clickhouse-server.log" 2>/dev/null || \
-      tail -30 /root/workspace/lumi/clickhouse-server.log 2>/dev/null
+      tail -30 /opt/lumi/clickhouse-server.log 2>/dev/null
     err "       rollback: bash $0 rollback clickhouse"
     return 1
   fi
@@ -605,7 +605,7 @@ rollback_postgres() {
     -c "SELECT 'rollback ok', count(*) FROM datasets;"
 }
 rollback_clickhouse() {
-  local cfg=/root/workspace/lumi/clickhouse-config.xml
+  local cfg=/opt/lumi/clickhouse-config.xml
   pkill -f 'clickhouse server' 2>/dev/null || true
   sleep 3
   do_rollback_path /var/lib/clickhouse
