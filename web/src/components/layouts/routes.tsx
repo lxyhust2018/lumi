@@ -140,6 +140,14 @@ export const ROUTES: Route[] = [
     icon: ClipboardPen,
   },
   {
+    title: "Annotation Batches",
+    pathname: `/project/[projectId]/annotation-batches`,
+    projectRbacScopes: ["annotationQueues:read"],
+    group: RouteGroup.Evaluation,
+    section: RouteSection.Main,
+    icon: ClipboardPen,
+  },
+  {
     title: "Datasets",
     pathname: `/project/[projectId]/datasets`,
     icon: Database,

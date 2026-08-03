@@ -164,6 +164,11 @@ model Project {
   SlackIntegration          SlackIntegration?
   PendingDeletion           PendingDeletion[]
   AnnotationQueueAssignment AnnotationQueueAssignment[]
+  AnnotationBatch           AnnotationBatch[]
+  AnnotationBatchQuestion   AnnotationBatchQuestion[]
+  AnnotationBatchRow        AnnotationBatchRow[]
+  AnnotationBatchAnnotation AnnotationBatchAnnotation[]
+  AnnotationBatchLabelConfig AnnotationBatchLabelConfig[]
   NotificationPreference    NotificationPreference[]
   DefaultView               DefaultView[]
 
@@ -566,6 +571,132 @@ model AnnotationQueueAssignment {
 
   @@unique([projectId, queueId, userId])
   @@map("annotation_queue_assignments")
+}
+
+enum AnnotationBatchStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum AnnotationBatchQuestionStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+model AnnotationBatch {
+  id              String                @id @default(cuid())
+  projectId       String                @map("project_id")
+  project         Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name            String
+  description     String?
+  sourceFileName  String?               @map("source_file_name")
+  sheetName       String?               @map("sheet_name")
+  originalColumns Json                  @map("original_columns") @db.Json
+  labelConfigId   String?               @map("label_config_id")
+  labelConfig     AnnotationBatchLabelConfig? @relation(fields: [labelConfigId], references: [id], onDelete: SetNull)
+  createdByUserId String?               @map("created_by_user_id")
+  status          AnnotationBatchStatus @default(ACTIVE)
+  createdAt       DateTime              @default(now()) @map("created_at")
+  updatedAt       DateTime              @default(now()) @updatedAt @map("updated_at")
+
+  questions       AnnotationBatchQuestion[]
+  rows            AnnotationBatchRow[]
+  annotations     AnnotationBatchAnnotation[]
+
+  @@index([projectId])
+  @@index([createdAt])
+  @@map("annotation_batches")
+}
+
+model AnnotationBatchQuestion {
+  id                String                        @id @default(cuid())
+  projectId         String                        @map("project_id")
+  project           Project                       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  batchId           String                        @map("batch_id")
+  batch             AnnotationBatch               @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  questionId        String                        @map("question_id")
+  questionText      String?                       @map("question_text")
+  status            AnnotationBatchQuestionStatus @default(PENDING)
+  assignedToUserId  String?                       @map("assigned_to_user_id")
+  completedByUserId String?                       @map("completed_by_user_id")
+  completedAt       DateTime?                     @map("completed_at")
+  createdAt         DateTime                      @default(now()) @map("created_at")
+  updatedAt         DateTime                      @default(now()) @updatedAt @map("updated_at")
+
+  rows              AnnotationBatchRow[]
+  annotations       AnnotationBatchAnnotation[]
+
+  @@unique([batchId, questionId])
+  @@index([projectId, batchId])
+  @@index([assignedToUserId])
+  @@map("annotation_batch_questions")
+}
+
+model AnnotationBatchRow {
+  id            String                    @id @default(cuid())
+  projectId     String                    @map("project_id")
+  project       Project                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  batchId       String                    @map("batch_id")
+  batch         AnnotationBatch           @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  questionRefId String                    @map("question_ref_id")
+  question      AnnotationBatchQuestion   @relation(fields: [questionRefId], references: [id], onDelete: Cascade)
+  questionId    String                    @map("question_id")
+  modelId       String                    @map("model_id")
+  rowIndex      Int                       @map("row_index")
+  rawData       Json                      @map("raw_data") @db.Json
+  inputParts    Json                      @map("input_parts") @db.Json
+  output        Json?
+  groundTruth   Json?                     @map("ground_truth") @db.Json
+  metadata      Json?
+  createdAt     DateTime                  @default(now()) @map("created_at")
+  updatedAt     DateTime                  @default(now()) @updatedAt @map("updated_at")
+
+  annotations   AnnotationBatchAnnotation[]
+
+  @@unique([batchId, rowIndex])
+  @@index([batchId, questionId])
+  @@index([batchId, questionId, modelId])
+  @@map("annotation_batch_rows")
+}
+
+model AnnotationBatchAnnotation {
+  id              String                  @id @default(cuid())
+  projectId       String                  @map("project_id")
+  project         Project                 @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  batchId         String                  @map("batch_id")
+  batch           AnnotationBatch         @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  questionRefId   String                  @map("question_ref_id")
+  question        AnnotationBatchQuestion @relation(fields: [questionRefId], references: [id], onDelete: Cascade)
+  rowId           String?                 @map("row_id")
+  row             AnnotationBatchRow?     @relation(fields: [rowId], references: [id], onDelete: Cascade)
+  annotatorUserId String                  @map("annotator_user_id")
+  labels          Json                    @db.Json
+  comment         String?
+  createdAt       DateTime                @default(now()) @map("created_at")
+  updatedAt       DateTime                @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([questionRefId, rowId, annotatorUserId])
+  @@index([batchId, questionRefId])
+  @@index([rowId])
+  @@map("annotation_batch_annotations")
+}
+
+model AnnotationBatchLabelConfig {
+  id          String            @id @default(cuid())
+  projectId   String            @map("project_id")
+  project     Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  schema      Json              @db.Json
+  isDefault   Boolean           @default(false) @map("is_default")
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at")
+
+  batches     AnnotationBatch[]
+
+  @@index([projectId])
+  @@map("annotation_batch_label_configs")
 }
 
 model CronJobs {

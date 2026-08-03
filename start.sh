@@ -66,7 +66,72 @@ if [ -n "$REDIS_CONF" ]; then
      grep -q '^appendonly yes' "$REDIS_CONF" || echo 'appendonly yes' >> "$REDIS_CONF")
 fi
 
-service postgresql start
+
+# ---- PostgreSQL: 修复历史遗留的不安全 symlink ----
+# 注意：如果 PG 正在运行，不要动 postmaster.pid。
+postgres_live_process_exists() {
+  ps -eo stat=,user=,comm= | awk '
+    $1 !~ /^Z/ && $2 == "postgres" && $3 == "postgres" { found=1 }
+    END { exit found ? 0 : 1 }
+  '
+}
+if [ -L "$DATA_DIR/postgres/postmaster.pid" ]; then
+  if postgres_live_process_exists; then
+    echo "[start.sh] ERROR: PostgreSQL is running while postmaster.pid is still a symlink."
+    echo "[start.sh] Please stop PostgreSQL first, then remove the unsafe symlink."
+    exit 1
+  else
+    echo "[start.sh] Removing unsafe symlink: $DATA_DIR/postgres/postmaster.pid"
+    rm -f "$DATA_DIR/postgres/postmaster.pid"
+  fi
+fi
+
+if [ -L "$DATA_DIR/postgres/pg_stat_tmp" ]; then
+  if postgres_live_process_exists; then
+    echo "[start.sh] WARN: PostgreSQL is running; skip removing pg_stat_tmp symlink"
+  else
+    echo "[start.sh] Removing pg_stat_tmp symlink"
+    rm -f "$DATA_DIR/postgres/pg_stat_tmp"
+    mkdir -p "$DATA_DIR/postgres/pg_stat_tmp"
+    chown postgres:postgres "$DATA_DIR/postgres/pg_stat_tmp" 2>/dev/null || true
+  fi
+fi
+
+if ! postgres_live_process_exists; then
+  chown -R postgres:postgres "$DATA_DIR/postgres" 2>/dev/null || true
+else
+  echo "[start.sh] PostgreSQL is running; skip recursive chown on PGDATA"
+fi
+wait_for_postgres() {
+  local max_wait="${1:-120}"
+  local i
+
+  echo "Waiting for PostgreSQL to be ready ..."
+  for i in $(seq 1 "$max_wait"); do
+    if pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
+      echo "PostgreSQL ready in ${i}s"
+      return 0
+    fi
+    sleep 1
+  done
+
+  echo "[start.sh] ERROR: PostgreSQL not ready after ${max_wait}s"
+  echo "[start.sh] Last PostgreSQL log lines:"
+  tail -n 80 /var/log/postgresql/postgresql-*-main.log 2>/dev/null || true
+  return 1
+}
+
+if pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
+  echo "PostgreSQL already ready"
+elif postgres_live_process_exists; then
+  echo "PostgreSQL process exists but is not ready; waiting instead of starting another instance"
+  wait_for_postgres 180 || exit 1
+else
+  echo "Starting PostgreSQL..."
+  service postgresql start || true
+  wait_for_postgres 180 || exit 1
+fi
+
 service redis-server start
 
 echo "Starting ClickHouse..."
@@ -170,15 +235,8 @@ set -a
 source .env
 set +a
 
-# 等 PG 真正可连，最多 30s
-echo "Waiting for PostgreSQL to be ready ..."
-for i in $(seq 1 30); do
-  if pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
-    echo "PostgreSQL ready in ${i}s"
-    break
-  fi
-  sleep 1
-done
+# 等 PG 真正可连，最多 60s
+wait_for_postgres 60 || exit 1
 
 export DATABASE_URL="postgresql://postgres:lumi_password@127.0.0.1:5432/langfuse"
 export DIRECT_URL="postgresql://postgres:lumi_password@127.0.0.1:5432/langfuse"
@@ -237,3 +295,62 @@ EOF
   export PORT=3001 
   nohup npm run start > /root/workspace/lumi/logs/web.log 2>&1 &
 fi
+
+# ---- PostgreSQL watchdog: 保守模式 ----
+# 原则：
+# 1. pg_isready 失败不等于 PG 死亡；
+# 2. 不删除 postmaster.pid；
+# 3. 只在确认没有非僵尸 postgres 进程时才尝试启动；
+# 4. 使用 flock 防止多个 watchdog 同时运行。
+(
+  flock -n 9 || {
+    echo "[$(date)] Another PG watchdog is already running, exit" >> /root/workspace/lumi/logs/pg-watchdog.log
+    exit 0
+  }
+
+  echo "[$(date)] PG watchdog started in conservative mode" >> /root/workspace/lumi/logs/pg-watchdog.log
+
+  FAIL_COUNT=0
+
+  while true; do
+    sleep 30
+
+    if pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
+      FAIL_COUNT=0
+      continue
+    fi
+
+    FAIL_COUNT=$((FAIL_COUNT + 1))
+    echo "[$(date)] PG not ready (count=$FAIL_COUNT)" >> /root/workspace/lumi/logs/pg-watchdog.log
+
+    # 连续 10 次失败，也就是约 5 分钟，才进一步判断。
+    if [ "$FAIL_COUNT" -lt 10 ]; then
+      continue
+    fi
+
+    if postgres_live_process_exists; then
+      echo "[$(date)] PostgreSQL process exists but is not ready; do not restart" >> /root/workspace/lumi/logs/pg-watchdog.log
+      FAIL_COUNT=0
+      continue
+    fi
+
+    echo "[$(date)] No live PostgreSQL process found, starting service" >> /root/workspace/lumi/logs/pg-watchdog.log
+    service postgresql start >> /root/workspace/lumi/logs/pg-watchdog.log 2>&1
+
+    # 启动后给它恢复时间，不要马上进入下一轮重启。
+    for i in $(seq 1 120); do
+      if pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
+        echo "[$(date)] PostgreSQL restarted and ready after ${i}s" >> /root/workspace/lumi/logs/pg-watchdog.log
+        FAIL_COUNT=0
+        break
+      fi
+      sleep 1
+    done
+
+    if ! pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
+      echo "[$(date)] PostgreSQL still not ready after restart attempt; stop auto-restarting for 10 minutes" >> /root/workspace/lumi/logs/pg-watchdog.log
+      sleep 600
+      FAIL_COUNT=0
+    fi
+  done
+) 9>/tmp/lumi-pg-watchdog.lock &

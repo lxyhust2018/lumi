@@ -53,6 +53,7 @@ import { queueAssignmentRouter } from "@/src/features/annotation-queues/server/a
 import { surveysRouter } from "@/src/server/api/routers/surveys";
 import { naturalLanguageFilterRouter } from "@/src/features/natural-language-filters/server/router";
 import { notificationPreferencesRouter } from "@/src/server/api/routers/notificationPreferences";
+import { annotationBatchesRouter } from "@/src/features/annotation-batches/server/annotationBatchesRouter";
 
 /**
  * This is the primary router for your server.
@@ -60,6 +61,7 @@ import { notificationPreferencesRouter } from "@/src/server/api/routers/notifica
  * All routers added in /api/routers should be manually added here.
  */
 export const appRouter = createTRPCRouter({
+  annotationBatches: annotationBatchesRouter,
   annotationQueues: queueRouter,
   annotationQueueItems: queueItemRouter,
   annotationQueueAssignments: queueAssignmentRouter,
