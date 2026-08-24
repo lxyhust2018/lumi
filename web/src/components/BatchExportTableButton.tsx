@@ -21,6 +21,31 @@ import { api } from "@/src/utils/api";
 import { showSuccessToast } from "@/src/features/notifications/showSuccessToast";
 import { useHasProjectAccess } from "@/src/features/rbac/utils/checkProjectAccess";
 
+const downloadBase64File = ({
+  base64,
+  fileName,
+  mimeType,
+}: {
+  base64: string;
+  fileName: string;
+  mimeType: string;
+}) => {
+  const byteCharacters = atob(base64);
+  const byteNumbers = new Array(byteCharacters.length);
+  for (let i = 0; i < byteCharacters.length; i++) {
+    byteNumbers[i] = byteCharacters.charCodeAt(i);
+  }
+  const blob = new Blob([new Uint8Array(byteNumbers)], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+};
+
 export type BatchExportTableButtonProps = {
   projectId: string;
   tableName: BatchExportTableName;
@@ -50,6 +75,18 @@ export const BatchExportTableButton: React.FC<BatchExportTableButtonProps> = (
       });
     },
   });
+  const exportLumiTrace = api.traceImports.exportLumiTracesCsv.useMutation({
+    onSettled: () => {
+      setIsExporting(false);
+    },
+    onSuccess: (data) => {
+      downloadBase64File(data);
+      showSuccessToast({
+        title: "Lumi trace export ready",
+        description: `Downloaded ${data.rowCount} rows as CSV.`,
+      });
+    },
+  });
   const hasAccess = useHasProjectAccess({
     projectId: props.projectId,
     scope: "batchExports:create",
@@ -68,6 +105,19 @@ export const BatchExportTableButton: React.FC<BatchExportTableButtonProps> = (
         searchType: props.searchType || undefined,
         orderBy: props.orderByState,
       },
+    });
+  };
+
+  const handleLumiTraceExport = async () => {
+    setIsExporting(true);
+    await exportLumiTrace.mutateAsync({
+      projectId: props.projectId,
+      filter: props.filterState,
+      searchQuery: props.searchQuery || undefined,
+      searchType: props.searchType || undefined,
+      orderBy: props.orderByState,
+      limit: 10000,
+      page: 0,
     });
   };
 
@@ -125,6 +175,17 @@ export const BatchExportTableButton: React.FC<BatchExportTableButtonProps> = (
               as {options.label}
             </DropdownMenuItem>
           ))}
+          {props.tableName === BatchTableNames.Traces && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                key="lumi-trace"
+                onClick={() => void handleLumiTraceExport()}
+              >
+                as lumi trace
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenuPortal>
     </DropdownMenu>

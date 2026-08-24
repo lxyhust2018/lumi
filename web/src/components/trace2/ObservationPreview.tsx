@@ -523,16 +523,10 @@ export const ObservationPreview = ({
                   inputExpansionState={formattedExpansion.input}
                   outputExpansionState={formattedExpansion.output}
                   onInputExpansionChange={(expansion) =>
-                    setFormattedFieldExpansion(
-                      "input",
-                      expansion as Record<string, boolean>,
-                    )
+                    setFormattedFieldExpansion("input", expansion)
                   }
                   onOutputExpansionChange={(expansion) =>
-                    setFormattedFieldExpansion(
-                      "output",
-                      expansion as Record<string, boolean>,
-                    )
+                    setFormattedFieldExpansion("output", expansion)
                   }
                   jsonInputExpanded={jsonExpansion.input}
                   jsonOutputExpanded={jsonExpansion.output}
@@ -575,10 +569,7 @@ export const ObservationPreview = ({
                     }
                     externalExpansionState={formattedExpansion.metadata}
                     onExternalExpansionChange={(expansion) =>
-                      setFormattedFieldExpansion(
-                        "metadata",
-                        expansion as Record<string, boolean>,
-                      )
+                      setFormattedFieldExpansion("metadata", expansion)
                     }
                   />
                 )}

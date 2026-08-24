@@ -203,12 +203,12 @@ export const getProjectSettingsPages = ({
   //   cmdKKeywords: ["posthog", "mixpanel", "analytics"],
   //   content: <Integrations projectId={project.id} />,
   // },
-  // {
-  //   title: "Exports",
-  //   slug: "exports",
-  //   cmdKKeywords: ["csv", "download", "json", "batch"],
-  //   content: <BatchExportsSettingsPage projectId={project.id} />,
-  // },
+   {
+     title: "Exports",
+     slug: "exports",
+     cmdKKeywords: ["csv", "download", "json", "batch"],
+     content: <BatchExportsSettingsPage projectId={project.id} />,
+   },
   {
     title: "Batch Actions",
     slug: "batch-actions",

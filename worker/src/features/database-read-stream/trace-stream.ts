@@ -1,5 +1,6 @@
 import {
   FilterCondition,
+  BatchExportPreset,
   type ScoreDataTypeType,
   TracingSearchType,
   tracesTableCols,
@@ -26,6 +27,55 @@ import { fetchCommentsForExport } from "./fetchCommentsForExport";
 
 const BATCH_SIZE = 1000; // Fetch comments in batches for efficiency
 
+const LUMI_TRACE_EXPORT_COLUMNS = [
+  "session",
+  "turn",
+  "model",
+  "prompt1",
+  "prompt2",
+  "prompt3",
+  "GT",
+  "Rubric",
+  "think",
+  "content",
+  "manual_label",
+  "manual_source",
+  "auto_label",
+  "auto_source",
+] as const;
+
+const getMetadataValue = (
+  metadata: unknown,
+  key: (typeof LUMI_TRACE_EXPORT_COLUMNS)[number],
+): string => {
+  if (!metadata || typeof metadata !== "object") return "";
+  const value = (metadata as Record<string, unknown>)[key];
+
+  if (value === undefined || value === null) return "";
+  if (typeof value === "string") return value;
+  return JSON.stringify(value);
+};
+
+const buildLumiTraceExportRow = (metadata: unknown) => ({
+  session: getMetadataValue(metadata, "session"),
+  turn: getMetadataValue(metadata, "turn"),
+  model: getMetadataValue(metadata, "model"),
+  prompt1: getMetadataValue(metadata, "prompt1"),
+  prompt2: getMetadataValue(metadata, "prompt2"),
+  prompt3: getMetadataValue(metadata, "prompt3"),
+  GT: getMetadataValue(metadata, "GT"),
+  Rubric: getMetadataValue(metadata, "Rubric"),
+  think: getMetadataValue(metadata, "think"),
+  content: getMetadataValue(metadata, "content"),
+  manual_label: getMetadataValue(metadata, "manual_label"),
+  manual_source: getMetadataValue(metadata, "manual_source"),
+  auto_label: getMetadataValue(metadata, "auto_label"),
+  auto_source: getMetadataValue(metadata, "auto_source"),
+});
+
+
+
+
 export const getTraceStream = async (props: {
   projectId: string;
   cutoffCreatedAt: Date;
@@ -33,6 +83,7 @@ export const getTraceStream = async (props: {
   searchQuery?: string;
   searchType?: TracingSearchType[];
   rowLimit?: number;
+  exportPreset?: BatchExportPreset;
 }): Promise<Readable> => {
   const {
     projectId,
@@ -41,6 +92,7 @@ export const getTraceStream = async (props: {
     searchQuery,
     searchType,
     rowLimit = env.BATCH_EXPORT_ROW_LIMIT,
+    exportPreset = BatchExportPreset.DEFAULT,
   } = props;
 
   const clickhouseConfigs = {
@@ -229,6 +281,11 @@ export const getTraceStream = async (props: {
     bufferedRow: Awaited<ReturnType<typeof asyncGenerator.next>>["value"],
     commentsByTrace: Map<string, any[]>,
   ) => {
+    if (exportPreset === BatchExportPreset.LUMI_TRACE) {
+      return buildLumiTraceExportRow(bufferedRow.metadata);
+    }
+
+
     // Process numeric/boolean scores (tuples from ClickHouse)
     const numericScores = (bufferedRow.scores_avg ?? []).map((score: any) => ({
       name: score[0],

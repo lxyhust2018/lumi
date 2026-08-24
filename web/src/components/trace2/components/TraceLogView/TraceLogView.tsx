@@ -195,10 +195,7 @@ export const TraceLogView = ({
           currentView={currentView}
           externalExpansionState={formattedExpansion[observationExpansionKey]}
           onExternalExpansionChange={(exp) =>
-            setFormattedFieldExpansion(
-              observationExpansionKey,
-              exp as Record<string, boolean>,
-            )
+            setFormattedFieldExpansion(observationExpansionKey, exp)
           }
         />
       );

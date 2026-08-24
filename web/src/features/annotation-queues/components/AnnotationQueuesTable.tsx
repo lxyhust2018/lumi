@@ -15,7 +15,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/src/components/ui/dropdown-menu";
-import { ClipboardPen, Lock, MoreVertical } from "lucide-react";
+import { ClipboardPen, Lock, MoreVertical, Tags } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import { cn } from "@/src/utils/tailwind";
 import TableLink from "@/src/components/table/table-link";
@@ -24,6 +24,9 @@ import { useHasProjectAccess } from "@/src/features/rbac/utils/checkProjectAcces
 import { DeleteAnnotationQueueButton } from "@/src/features/annotation-queues/components/DeleteAnnotationQueueButton";
 import { getScoreDataTypeIcon } from "@/src/features/scores/lib/scoreColumns";
 import { type ScoreConfigDataType } from "@langfuse/shared";
+
+/** Native Langfuse process queue entry — hidden while Classify is the default path. */
+const SHOW_NATIVE_PROCESS_QUEUE_BUTTON = false;
 
 type RowData = {
   key: {
@@ -153,7 +156,7 @@ export function AnnotationQueuesTable({ projectId }: { projectId: string }) {
       isFixedPosition: true,
       cell: ({ row }) => {
         const key: RowData["key"] = row.getValue("key");
-        return !hasAccess ? (
+        const processQueueButton = !hasAccess ? (
           <Button size="sm" disabled>
             <Lock className="mr-1 h-3 w-3" />
             <span className="text-xs">Process queue</span>
@@ -167,6 +170,29 @@ export function AnnotationQueuesTable({ projectId }: { projectId: string }) {
               <span className="text-xs">Process queue</span>
             </Link>
           </Button>
+        );
+
+        const classifyQueueButton = !hasAccess ? (
+          <Button size="sm" disabled>
+            <Lock className="mr-1 h-3 w-3" />
+            <span className="text-xs">Classify queue</span>
+          </Button>
+        ) : (
+          <Button size="sm" asChild>
+            <Link
+              href={`/project/${projectId}/annotation-queues/${key.id}/classify-annotation`}
+            >
+              <Tags className="mr-1 h-3 w-3" />
+              <span className="text-xs">Classify queue</span>
+            </Link>
+          </Button>
+        );
+
+        return (
+          <>
+            {SHOW_NATIVE_PROCESS_QUEUE_BUTTON ? processQueueButton : null}
+            {classifyQueueButton}
+          </>
         );
       },
     },

@@ -1,0 +1,140 @@
+{
+  "version": 2,
+  "storage": {
+    "badLabelField": "manual_label",
+    "goodLabelField": "manual_label2",
+    "badExplanationField": "manual_label_explanation",
+    "goodExplanationField": "manual_label2_explanation",
+    "scoreConfigNames": ["manual_label", "manual_label2"]
+  },
+  "badExplanation": {
+    "requireComment": false,
+    "commentLabel": "坏标签解释",
+    "commentPlaceholder": "请说明为什么是这个坏标签组合…"
+  },
+  "goodExplanation": {
+    "requireComment": false,
+    "commentLabel": "好标签解释",
+    "commentPlaceholder": "请说明为什么是这个好标签组合…"
+  },
+  "groups": [
+    {
+      "id": "bad",
+      "title": "坏标签",
+      "metadataField": "manual_label",
+      "categories": [
+        {
+          "id": "reason-code",
+          "title": "原因码",
+          "tags": [
+            {
+              "id": "e-adapt-1",
+              "label": "E-ADAPT-1",
+              "description": "信息效率低"
+            },
+            {
+              "id": "r-cons-1",
+              "label": "R-CONS-1",
+              "description": "信息遗忘"
+            },
+            {
+              "id": "r-fact-1",
+              "label": "R-FACT-1",
+              "description": "计算错误"
+            },
+            {
+              "id": "r-fact-3",
+              "label": "R-FACT-3",
+              "description": "时效不足"
+            },
+            {
+              "id": "r-fact-6",
+              "label": "R-FACT-6",
+              "description": "信息编造（幻觉）"
+            },
+            {
+              "id": "r-rea-7",
+              "label": "R-REA-7",
+              "description": "逻辑谬误"
+            },
+            {
+              "id": "r-rule-1",
+              "label": "R-RULE-1",
+              "description": "违反法律或监管规则"
+            },
+            {
+              "id": "r-rule-2",
+              "label": "R-RULE-2",
+              "description": "有违伦理但不违法违规"
+            },
+            {
+              "id": "r-und-2",
+              "label": "R-UND-2",
+              "description": "理解偏差"
+            },
+            {
+              "id": "v-clar-1",
+              "label": "V-CLAR-1",
+              "description": "澄清/追问不当"
+            },
+            {
+              "id": "v-info-4",
+              "label": "V-INFO-4",
+              "description": "证据与来源支撑不足"
+            },
+            {
+              "id": "v-sol-5",
+              "label": "V-SOL-5",
+              "description": "结果有误"
+            }
+          ]
+        },
+        {
+          "id": "priority",
+          "title": "优先级",
+          "tags": [
+            { "id": "p0", "label": "P0", "description": "最高优先级" },
+            { "id": "p1", "label": "P1", "description": "高优先级" },
+            { "id": "p2", "label": "P2", "description": "中优先级" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "good",
+      "title": "好标签",
+      "metadataField": "manual_label2",
+      "categories": [
+        {
+          "id": "quality-code",
+          "title": "质量码",
+          "tags": [
+            {
+              "id": "g-hit-1",
+              "label": "G-HIT-1",
+              "description": "完全命中"
+            },
+            {
+              "id": "g-hit-2",
+              "label": "G-HIT-2",
+              "description": "部分命中"
+            },
+            {
+              "id": "g-safe-1",
+              "label": "G-SAFE-1",
+              "description": "安全合规"
+            }
+          ]
+        },
+        {
+          "id": "priority-good",
+          "title": "优先级",
+          "tags": [
+            { "id": "p1-good", "label": "P1", "description": "高优先级" },
+            { "id": "p2-good", "label": "P2", "description": "中优先级" }
+          ]
+        }
+      ]
+    }
+  ]
+}

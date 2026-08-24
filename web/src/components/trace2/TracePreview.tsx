@@ -41,6 +41,7 @@ import { useRouter } from "next/router";
 import { CopyIdsPopover } from "@/src/components/trace2/components/_shared/CopyIdsPopover";
 import { useJsonExpansion } from "@/src/components/trace2/contexts/JsonExpansionContext";
 import { TraceLogView } from "@/src/components/trace2/components/TraceLogView/TraceLogView";
+import { orderMetadataForDisplay } from "@/src/features/traces-import/lib/metadataColumnOrder";
 import { useParsedTrace } from "@/src/hooks/useParsedTrace";
 import { useJsonBetaToggle } from "@/src/components/trace2/hooks/useJsonBetaToggle";
 import { TraceDataProvider } from "@/src/components/trace2/contexts/TraceDataContext";
@@ -501,16 +502,10 @@ export const TracePreview = ({
                 inputExpansionState={formattedExpansion.input}
                 outputExpansionState={formattedExpansion.output}
                 onInputExpansionChange={(expansion) =>
-                  setFormattedFieldExpansion(
-                    "input",
-                    expansion as Record<string, boolean>,
-                  )
+                  setFormattedFieldExpansion("input", expansion)
                 }
                 onOutputExpansionChange={(expansion) =>
-                  setFormattedFieldExpansion(
-                    "output",
-                    expansion as Record<string, boolean>,
-                  )
+                  setFormattedFieldExpansion("output", expansion)
                 }
                 jsonInputExpanded={jsonExpansion.input}
                 jsonOutputExpanded={jsonExpansion.output}
@@ -540,7 +535,10 @@ export const TracePreview = ({
                 <PrettyJsonView
                   key={trace.id + "-metadata"}
                   title="Metadata"
-                  json={trace.metadata}
+                  json={
+                    parsedMetadata ??
+                    orderMetadataForDisplay(trace.metadata)
+                  }
                   media={
                     traceMedia.data?.filter((m) => m.field === "metadata") ?? []
                   }
@@ -549,10 +547,7 @@ export const TracePreview = ({
                   }
                   externalExpansionState={formattedExpansion.metadata}
                   onExternalExpansionChange={(expansion) =>
-                    setFormattedFieldExpansion(
-                      "metadata",
-                      expansion as Record<string, boolean>,
-                    )
+                    setFormattedFieldExpansion("metadata", expansion)
                   }
                 />
               </div>

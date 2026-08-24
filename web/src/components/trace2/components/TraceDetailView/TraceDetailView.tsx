@@ -354,22 +354,13 @@ export function TraceDetailView({
               outputExpansionState={formattedExpansion.output}
               metadataExpansionState={formattedExpansion.metadata}
               onInputExpansionChange={(exp) =>
-                setFormattedFieldExpansion(
-                  "input",
-                  exp as Record<string, boolean>,
-                )
+                setFormattedFieldExpansion("input", exp)
               }
               onOutputExpansionChange={(exp) =>
-                setFormattedFieldExpansion(
-                  "output",
-                  exp as Record<string, boolean>,
-                )
+                setFormattedFieldExpansion("output", exp)
               }
               onMetadataExpansionChange={(exp) =>
-                setFormattedFieldExpansion(
-                  "metadata",
-                  exp as Record<string, boolean>,
-                )
+                setFormattedFieldExpansion("metadata", exp)
               }
               advancedJsonExpansionState={advancedJsonExpansion}
               onAdvancedJsonExpansionChange={setAdvancedJsonExpansion}

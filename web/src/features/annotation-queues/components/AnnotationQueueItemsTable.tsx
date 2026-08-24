@@ -8,7 +8,7 @@ import { DataTableToolbar } from "@/src/components/table/data-table-toolbar";
 import useColumnVisibility from "@/src/features/column-visibility/hooks/useColumnVisibility";
 import { type AnnotationQueueStatus } from "@langfuse/shared";
 import { useRowHeightLocalStorage } from "@/src/components/table/data-table-row-height-switch";
-import { ChevronDown, ListTree, Trash } from "lucide-react";
+import { ChevronDown, Trash } from "lucide-react";
 import useColumnOrder from "@/src/features/column-visibility/hooks/useColumnOrder";
 import {
   Avatar,
@@ -17,7 +17,7 @@ import {
 } from "@/src/components/ui/avatar";
 import { type RouterOutput } from "@/src/utils/types";
 import { type RowSelectionState } from "@tanstack/react-table";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -36,7 +36,8 @@ import {
 import { Checkbox } from "@/src/components/ui/checkbox";
 import { useHasProjectAccess } from "@/src/features/rbac/utils/checkProjectAccess";
 import { StatusBadge } from "@/src/components/layouts/status-badge";
-import TableIdOrName from "@/src/components/table/table-id";
+import { QueueHumanAnnotationButtons } from "@/src/features/annotation-queues/components/QueueHumanAnnotationButtons";
+import { formatClassifyTurnForDisplay } from "@/src/features/annotation-queues/lib/classifyNavigation";
 
 const QueueItemTableMultiSelectAction = ({
   selectedItemIds,
@@ -58,6 +59,7 @@ const QueueItemTableMultiSelectAction = ({
     onSuccess: () => {
       onDeleteSuccess();
       void utils.annotationQueueItems.itemsByQueueId.invalidate();
+      void utils.annotationQueueItems.sessionGroupsByQueueId.invalidate();
     },
   });
 
@@ -125,9 +127,14 @@ const QueueItemTableMultiSelectAction = ({
   );
 };
 
-export type QueueItemRowData = {
+export type QueueSessionGroupRowData = {
   id: string;
-  sourceId: string;
+  questionKey: string;
+  sessionId: string;
+  turn: string;
+  itemIds: string[];
+  pendingCount: number;
+  totalCount: number;
   status: AnnotationQueueStatus;
   completedAt: string;
   annotatorUser: {
@@ -135,27 +142,7 @@ export type QueueItemRowData = {
     userName?: string;
     image?: string;
   };
-} & (
-  | {
-      objectType: "OBSERVATION";
-      source: {
-        traceId: string;
-        observationId: string;
-      };
-    }
-  | {
-      objectType: "TRACE";
-      source: {
-        traceId: string;
-      };
-    }
-  | {
-      objectType: "SESSION";
-      source: {
-        sessionId: string;
-      };
-    }
-);
+};
 
 export function AnnotationQueueItemsTable({
   projectId,
@@ -171,14 +158,51 @@ export function AnnotationQueueItemsTable({
   const [selectedRows, setSelectedRows] = useState<RowSelectionState>({});
 
   const [rowHeight, setRowHeight] = useRowHeightLocalStorage("queueItems", "s");
-  const items = api.annotationQueueItems.itemsByQueueId.useQuery({
+  const sessionGroups = api.annotationQueueItems.sessionGroupsByQueueId.useQuery(
+    {
+      projectId,
+      queueId,
+      page: paginationState.pageIndex,
+      limit: paginationState.pageSize,
+    },
+  );
+
+  const tableRows = useMemo(
+    () =>
+      safeExtract(sessionGroups.data, "sessionGroups", []).map((group) =>
+        convertToTableRow(group),
+      ),
+    [sessionGroups.data],
+  );
+
+  const sessionIdToItemIds = useMemo(
+    () =>
+      new Map(tableRows.map((row) => [row.questionKey, row.itemIds] as const)),
+    [tableRows],
+  );
+
+  const selectedQuestionKeys = useMemo(
+    () =>
+      Object.entries(selectedRows)
+        .filter(([, selected]) => selected)
+        .map(([questionKey]) => questionKey),
+    [selectedRows],
+  );
+
+  const selectedItemIds = useMemo(
+    () =>
+      selectedQuestionKeys.flatMap(
+        (questionKey) => sessionIdToItemIds.get(questionKey) ?? [],
+      ),
+    [selectedQuestionKeys, sessionIdToItemIds],
+  );
+
+  const hasWriteAccess = useHasProjectAccess({
     projectId,
-    queueId,
-    page: paginationState.pageIndex,
-    limit: paginationState.pageSize,
+    scope: "annotationQueues:CUD",
   });
 
-  const columns: LangfuseColumnDef<QueueItemRowData>[] = [
+  const columns: LangfuseColumnDef<QueueSessionGroupRowData>[] = [
     {
       id: "select",
       accessorKey: "select",
@@ -220,86 +244,49 @@ export function AnnotationQueueItemsTable({
       },
     },
     {
-      accessorKey: "id",
-      header: "Id",
-      id: "id",
-      size: 70,
+      accessorKey: "sessionId",
+      header: "session_id",
+      id: "sessionId",
+      size: 120,
       isFixedPosition: true,
       cell: ({ row }) => {
-        const id: QueueItemRowData["id"] = row.getValue("id");
+        const { sessionId, turn } = row.original;
+        const params = new URLSearchParams({
+          sessionId,
+          turn,
+        });
         return (
           <TableLink
-            path={`/project/${projectId}/annotation-queues/${queueId}/items/${id}?singleItem=true`}
-            value={id}
+            path={`/project/${projectId}/annotation-queues/${queueId}/classify-annotation?${params.toString()}`}
+            value={sessionId}
           />
         );
       },
     },
     {
-      accessorKey: "objectType",
-      header: "Type",
-      id: "objectType",
-      size: 50,
-      cell: ({ row }) => {
-        const objectType: QueueItemRowData["objectType"] =
-          row.getValue("objectType");
-        return <span className="capitalize">{objectType.toLowerCase()}</span>;
-      },
+      accessorKey: "turn",
+      header: "turn",
+      id: "turn",
+      size: 60,
+      cell: ({ row }) => (
+        <span className="font-mono text-sm">
+          {formatClassifyTurnForDisplay(row.original.turn)}
+        </span>
+      ),
     },
     {
-      accessorKey: "source",
-      header: "Source",
-      headerTooltip: {
-        description:
-          "Link to the source trace, observation or session based on which this item was added",
-      },
-      id: "source",
-      size: 50,
+      accessorKey: "totalCount",
+      header: "Answers",
+      id: "totalCount",
+      size: 70,
       cell: ({ row }) => {
-        const rowData = row.original;
-        if (!rowData.source) return null;
-
-        switch (rowData.objectType) {
-          case "OBSERVATION":
-            return (
-              <TableLink
-                path={`/project/${projectId}/traces/${rowData.source.traceId}?observation=${rowData.source.observationId}`}
-                value={`Observation: ${rowData.source.observationId}`}
-                icon={<ListTree className="h-4 w-4" />}
-              />
-            );
-          case "TRACE":
-            return (
-              <TableLink
-                path={`/project/${projectId}/traces/${rowData.source.traceId}`}
-                value={`Trace: ${rowData.source.traceId}`}
-                icon={<ListTree className="h-4 w-4" />}
-              />
-            );
-          case "SESSION":
-            return (
-              <TableLink
-                path={`/project/${projectId}/sessions/${rowData.source.sessionId}`}
-                value={`Session: ${rowData.source.sessionId}`}
-                icon={<ListTree className="h-4 w-4" />}
-              />
-            );
-          default:
-            throw new Error(`Unknown object type`);
-        }
+        const { pendingCount, totalCount } = row.original;
+        return (
+          <span className="text-muted-foreground text-sm">
+            {pendingCount} pending / {totalCount}
+          </span>
+        );
       },
-    },
-    {
-      accessorKey: "sourceId",
-      header: "Source ID",
-      id: "sourceId",
-      size: 50,
-      cell: ({ row }) => {
-        const sourceId: QueueItemRowData["sourceId"] = row.getValue("sourceId");
-        return <TableIdOrName value={sourceId} />;
-      },
-      enableHiding: true,
-      defaultHidden: true,
     },
     {
       accessorKey: "status",
@@ -307,7 +294,8 @@ export function AnnotationQueueItemsTable({
       id: "status",
       size: 60,
       cell: ({ row }) => {
-        const status: QueueItemRowData["status"] = row.getValue("status");
+        const status: QueueSessionGroupRowData["status"] =
+          row.getValue("status");
         return (
           <StatusBadge
             className="capitalize"
@@ -332,7 +320,7 @@ export function AnnotationQueueItemsTable({
       enableHiding: true,
       size: 80,
       cell: ({ row }) => {
-        const annotatorUser: QueueItemRowData["annotatorUser"] =
+        const annotatorUser: QueueSessionGroupRowData["annotatorUser"] =
           row.getValue("annotatorUser");
         if (!annotatorUser || !annotatorUser.userId) return null;
 
@@ -361,59 +349,13 @@ export function AnnotationQueueItemsTable({
     },
   ];
 
-  const convertToTableRow = (
-    item: RouterOutput["annotationQueueItems"]["itemsByQueueId"]["queueItems"][number],
-  ): QueueItemRowData => {
-    const baseData = {
-      id: item.id,
-      completedAt: item.completedAt?.toLocaleString() ?? "",
-      status: item.status,
-      annotatorUser: {
-        userId: item.annotatorUserId ?? undefined,
-        userName: item.annotatorUserName ?? undefined,
-        image: item.annotatorUserImage ?? undefined,
-      },
-      sourceId: item.objectId,
-    };
-
-    switch (item.objectType) {
-      case "OBSERVATION":
-        return {
-          ...baseData,
-          objectType: "OBSERVATION" as const,
-          source: {
-            traceId: item.parentTraceId ?? "",
-            observationId: item.objectId,
-          },
-        };
-      case "TRACE":
-        return {
-          ...baseData,
-          objectType: "TRACE" as const,
-          source: {
-            traceId: item.objectId,
-          },
-        };
-      case "SESSION":
-        return {
-          ...baseData,
-          objectType: "SESSION" as const,
-          source: {
-            sessionId: item.objectId,
-          },
-        };
-      default:
-        throw new Error(`Unknown object type: ${item.objectType}`);
-    }
-  };
-
   const [columnVisibility, setColumnVisibility] =
-    useColumnVisibility<QueueItemRowData>(
+    useColumnVisibility<QueueSessionGroupRowData>(
       `queueItemsColumnVisibility-${projectId}`,
       columns,
     );
 
-  const [columnOrder, setColumnOrder] = useColumnOrder<QueueItemRowData>(
+  const [columnOrder, setColumnOrder] = useColumnOrder<QueueSessionGroupRowData>(
     "queueItemsColumnOrder",
     columns,
   );
@@ -429,14 +371,16 @@ export function AnnotationQueueItemsTable({
         rowHeight={rowHeight}
         setRowHeight={setRowHeight}
         actionButtons={[
-          Object.keys(selectedRows).filter((itemId) =>
-            items.data?.queueItems.map((item) => item.id).includes(itemId),
-          ).length > 0 ? (
+          <QueueHumanAnnotationButtons
+            key="queue-human-annotation"
+            projectId={projectId}
+            queueId={queueId}
+            selectedQuestionKeys={selectedQuestionKeys}
+            disabled={!hasWriteAccess}
+          />,
+          selectedItemIds.length > 0 ? (
             <QueueItemTableMultiSelectAction
-              // Exclude items that are not in the current page
-              selectedItemIds={Object.keys(selectedRows).filter((itemId) =>
-                items.data?.queueItems.map((item) => item.id).includes(itemId),
-              )}
+              selectedItemIds={selectedItemIds}
               projectId={projectId}
               onDeleteSuccess={() => {
                 setSelectedRows({});
@@ -449,29 +393,27 @@ export function AnnotationQueueItemsTable({
         tableName={"annotationQueueItems"}
         columns={columns}
         data={
-          items.isLoading
+          sessionGroups.isLoading
             ? { isLoading: true, isError: false }
-            : items.isError
+            : sessionGroups.isError
               ? {
                   isLoading: false,
                   isError: true,
-                  error: items.error.message,
+                  error: sessionGroups.error.message,
                 }
               : {
                   isLoading: false,
                   isError: false,
-                  data: safeExtract(items.data, "queueItems", []).map((item) =>
-                    convertToTableRow(item),
-                  ),
+                  data: tableRows,
                 }
         }
         help={{
           description:
-            "Add traces and/or observations to your annotation queue to have them annotated by your team across predefined dimensions.",
+            "Questions are grouped by session_id and turn. Open Classify to annotate all model answers for a question.",
           href: "#",
         }}
         pagination={{
-          totalCount: items.data?.totalItems ?? null,
+          totalCount: sessionGroups.data?.totalItems ?? null,
           onChange: setPaginationState,
           state: paginationState,
         }}
@@ -486,3 +428,24 @@ export function AnnotationQueueItemsTable({
     </>
   );
 }
+
+const convertToTableRow = (
+  group: RouterOutput["annotationQueueItems"]["sessionGroupsByQueueId"]["sessionGroups"][number],
+): QueueSessionGroupRowData => ({
+  id: group.questionKey,
+  questionKey: group.questionKey,
+  sessionId: group.sessionId,
+  turn: group.turn,
+  itemIds: group.itemIds,
+  pendingCount: group.pendingCount,
+  totalCount: group.totalCount,
+  status: group.status,
+  completedAt: group.completedAt
+    ? new Date(group.completedAt).toLocaleString()
+    : "",
+  annotatorUser: {
+    userId: group.annotatorUserId ?? undefined,
+    userName: group.annotatorUserName ?? undefined,
+    image: group.annotatorUserImage ?? undefined,
+  },
+});

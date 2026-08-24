@@ -22,12 +22,15 @@ const STORAGE_KEYS = {
   advancedJson: "trace2-expansion:advanced-json",
 } as const;
 
+// Per-field expansion in formatted view: path map, or boolean collapse/expand all
+export type FormattedFieldExpansion = Record<string, boolean> | boolean;
+
 // Types for each view's expansion state
 type FormattedExpansionState = {
-  input: Record<string, boolean>;
-  output: Record<string, boolean>;
-  metadata: Record<string, boolean>;
-  [key: string]: Record<string, boolean>; // Dynamic keys for log view
+  input: FormattedFieldExpansion;
+  output: FormattedFieldExpansion;
+  metadata: FormattedFieldExpansion;
+  [key: string]: FormattedFieldExpansion; // Dynamic keys for log view
 };
 
 type JsonExpansionState = {
@@ -43,7 +46,7 @@ interface JsonExpansionContextValue {
   formattedExpansion: FormattedExpansionState;
   setFormattedFieldExpansion: (
     field: string,
-    expansion: Record<string, boolean>,
+    expansion: FormattedFieldExpansion,
   ) => void;
 
   // JSON view state (boolean per field - collapsed/expanded)
@@ -74,7 +77,7 @@ export const useJsonExpansion = () => {
 /**
  * Read formatted expansion state directly from sessionStorage
  */
-export function readFormattedExpansion(field: string): Record<string, boolean> {
+export function readFormattedExpansion(field: string): FormattedFieldExpansion {
   if (typeof window === "undefined") return {};
 
   try {
@@ -93,7 +96,7 @@ export function readFormattedExpansion(field: string): Record<string, boolean> {
  */
 export function writeFormattedExpansion(
   field: string,
-  state: Record<string, boolean>,
+  state: FormattedFieldExpansion,
 ): void {
   if (typeof window === "undefined") return;
 
@@ -135,7 +138,7 @@ export function JsonExpansionProvider({ children }: { children: ReactNode }) {
     );
 
   const setFormattedFieldExpansion = useCallback(
-    (field: string, expansion: Record<string, boolean>) => {
+    (field: string, expansion: FormattedFieldExpansion) => {
       setFormattedExpansion((prev) => ({
         ...prev,
         [field]: expansion,

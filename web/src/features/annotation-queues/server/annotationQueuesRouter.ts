@@ -8,7 +8,6 @@ import {
   AnnotationQueueObjectType,
   AnnotationQueueStatus,
   CreateQueueData,
-  filterAndValidateDbScoreConfigList,
   LangfuseNotFoundError,
   optionalPaginationZod,
   Prisma,
@@ -20,6 +19,12 @@ import {
 } from "@langfuse/shared/src/server";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import {
+  migrateProjectQueuesToCustomTagScoreConfig,
+  migrateQueueToCustomTagScoreConfig,
+  resolveLumiQueueScoreConfigIds,
+  resolveLumiQueueScoreConfigsForDisplay,
+} from "@/src/features/annotation-queues/lib/lumiCustomTagScoreConfig";
 
 export const queueRouter = createTRPCRouter({
   hasAny: protectedProjectProcedure
@@ -60,7 +65,12 @@ export const queueRouter = createTRPCRouter({
           scope: "annotationQueues:read",
         });
 
-        const [queues, totalCount, scoreConfigs] = await Promise.all([
+        await migrateProjectQueuesToCustomTagScoreConfig({
+          prisma: ctx.prisma,
+          projectId: input.projectId,
+        });
+
+        const [queues, totalCount] = await Promise.all([
           ctx.prisma.$queryRaw<
             Array<{
               id: string;
@@ -98,16 +108,6 @@ export const queueRouter = createTRPCRouter({
               projectId: input.projectId,
             },
           }),
-          ctx.prisma.scoreConfig.findMany({
-            where: {
-              projectId: input.projectId,
-            },
-            select: {
-              id: true,
-              name: true,
-              dataType: true,
-            },
-          }),
         ]);
 
         const userQueueAssignments =
@@ -120,13 +120,17 @@ export const queueRouter = createTRPCRouter({
             },
           });
 
+        const customTagScoreConfigs =
+          await resolveLumiQueueScoreConfigsForDisplay({
+            prisma: ctx.prisma,
+            projectId: input.projectId,
+          });
+
         return {
           totalCount,
           queues: queues.map((queue) => ({
             ...queue,
-            scoreConfigs: scoreConfigs.filter((config) =>
-              queue.scoreConfigIds.includes(config.id),
-            ),
+            scoreConfigs: customTagScoreConfigs,
             isCurrentUserAssigned: userQueueAssignments.some(
               (assignment) => assignment.queueId === queue.id,
             ),
@@ -205,18 +209,31 @@ export const queueRouter = createTRPCRouter({
           where: { id: input.queueId, projectId: input.projectId },
         });
 
-        const configs = await ctx.prisma.scoreConfig.findMany({
-          where: {
-            projectId: input.projectId,
-            id: {
-              in: queue?.scoreConfigIds ?? [],
-            },
-          },
+        if (!queue) {
+          throw new LangfuseNotFoundError("Queue not found in project");
+        }
+
+        await migrateQueueToCustomTagScoreConfig({
+          prisma: ctx.prisma,
+          projectId: input.projectId,
+          queueId: input.queueId,
         });
+
+        const [scoreConfigs, scoreConfigIds] = await Promise.all([
+          resolveLumiQueueScoreConfigsForDisplay({
+            prisma: ctx.prisma,
+            projectId: input.projectId,
+          }),
+          resolveLumiQueueScoreConfigIds({
+            prisma: ctx.prisma,
+            projectId: input.projectId,
+          }),
+        ]);
 
         return {
           ...queue,
-          scoreConfigs: filterAndValidateDbScoreConfigList(configs),
+          scoreConfigIds,
+          scoreConfigs,
         };
       } catch (error) {
         logger.error(error);
@@ -296,8 +313,11 @@ export const queueRouter = createTRPCRouter({
     }),
   create: protectedProjectProcedure
     .input(
-      CreateQueueData.extend({
+      z.object({
         projectId: z.string(),
+        name: CreateQueueData.shape.name,
+        description: CreateQueueData.shape.description,
+        scoreConfigIds: z.array(z.string()).optional(),
       }),
     )
     .mutation(async ({ input, ctx }) => {
@@ -344,12 +364,17 @@ export const queueRouter = createTRPCRouter({
           });
         }
 
+        const scoreConfigIds = await resolveLumiQueueScoreConfigIds({
+          prisma: ctx.prisma,
+          projectId: input.projectId,
+        });
+
         const queue = await ctx.prisma.annotationQueue.create({
           data: {
             name: input.name,
             projectId: input.projectId,
             description: input.description,
-            scoreConfigIds: input.scoreConfigIds,
+            scoreConfigIds,
           },
         });
 
@@ -375,9 +400,12 @@ export const queueRouter = createTRPCRouter({
     }),
   update: protectedProjectProcedure
     .input(
-      CreateQueueData.extend({
+      z.object({
         projectId: z.string(),
         queueId: z.string(),
+        name: CreateQueueData.shape.name,
+        description: CreateQueueData.shape.description,
+        scoreConfigIds: z.array(z.string()).optional(),
       }),
     )
     .mutation(async ({ input, ctx }) => {
@@ -399,12 +427,17 @@ export const queueRouter = createTRPCRouter({
           throw new LangfuseNotFoundError("Queue not found in project");
         }
 
+        const scoreConfigIds = await resolveLumiQueueScoreConfigIds({
+          prisma: ctx.prisma,
+          projectId: input.projectId,
+        });
+
         const updatedQueue = await ctx.prisma.annotationQueue.update({
           where: { id: input.queueId, projectId: input.projectId },
           data: {
             name: input.name,
             description: input.description,
-            scoreConfigIds: input.scoreConfigIds,
+            scoreConfigIds,
           },
         });
 

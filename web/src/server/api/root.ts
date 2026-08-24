@@ -50,10 +50,12 @@ import { defaultEvalModelRouter } from "@/src/features/evals/server/defaultEvalM
 import { slackRouter } from "@/src/features/slack/server/router";
 import { plainRouter } from "@/src/features/support-chat/trpc/plainRouter";
 import { queueAssignmentRouter } from "@/src/features/annotation-queues/server/annotationQueueAssignmentsRouter";
+import { classifyAnnotationRouter } from "@/src/features/annotation-queues/server/classifyAnnotationRouter";
 import { surveysRouter } from "@/src/server/api/routers/surveys";
 import { naturalLanguageFilterRouter } from "@/src/features/natural-language-filters/server/router";
 import { notificationPreferencesRouter } from "@/src/server/api/routers/notificationPreferences";
 import { annotationBatchesRouter } from "@/src/features/annotation-batches/server/annotationBatchesRouter";
+import { traceImportsRouter } from "@/src/features/traces-import/server/traceImportsRouter";
 
 /**
  * This is the primary router for your server.
@@ -65,8 +67,10 @@ export const appRouter = createTRPCRouter({
   annotationQueues: queueRouter,
   annotationQueueItems: queueItemRouter,
   annotationQueueAssignments: queueAssignmentRouter,
+  classifyAnnotation: classifyAnnotationRouter,
   batchExport: batchExportRouter,
   traces: traceRouter,
+  traceImports: traceImportsRouter,
   sessions: sessionRouter,
   generations: generationsRouter,
   events: eventsRouter,

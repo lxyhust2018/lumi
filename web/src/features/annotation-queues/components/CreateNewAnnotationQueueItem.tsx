@@ -16,6 +16,9 @@ import { ChevronDown, ExternalLink } from "lucide-react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useState, useCallback } from "react";
+import { showSuccessToast } from "@/src/features/notifications/showSuccessToast";
+import { showErrorToast } from "@/src/features/notifications/showErrorToast";
+import { TRPCClientError } from "@trpc/client";
 
 export const CreateNewAnnotationQueueItem = ({
   projectId,
@@ -53,12 +56,29 @@ export const CreateNewAnnotationQueueItem = ({
     async (queueId: string, queueName: string, itemId?: string) => {
       try {
         if (!itemId) {
-          await addToQueueMutation.mutateAsync({
+          const result = await addToQueueMutation.mutateAsync({
             projectId,
             objectIds: [objectId],
             objectType,
             queueId,
           });
+
+          if (result.createdCount === 0 && (result.skippedCount ?? 0) > 0) {
+            showSuccessToast({
+              title: "该评价队列已存在",
+              description: `Trace 已在队列「${queueName}」中，未重复添加。`,
+            });
+          } else if ((result.skippedCount ?? 0) > 0) {
+            showSuccessToast({
+              title: "已加入评价队列",
+              description: `已加入队列「${queueName}」，${result.skippedCount} 条重复项已跳过。`,
+            });
+          } else {
+            showSuccessToast({
+              title: "已加入评价队列",
+              description: `Trace 已加入队列「${queueName}」。`,
+            });
+          }
         } else {
           const confirmRemoval = confirm(
             `Are you sure you want to remove this item from the queue "${queueName}"?`,
@@ -77,6 +97,13 @@ export const CreateNewAnnotationQueueItem = ({
           objectType,
         });
       } catch (error) {
+        const message =
+          error instanceof TRPCClientError
+            ? error.message
+            : error instanceof Error
+              ? error.message
+              : "加入队列失败";
+        showErrorToast("加入队列失败", message);
         console.error("Error toggling queue item:", error);
       }
     },

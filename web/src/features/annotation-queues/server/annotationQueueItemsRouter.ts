@@ -17,15 +17,28 @@ import {
   LangfuseNotFoundError,
   paginationZod,
   Prisma,
+  type TraceDomain,
 } from "@langfuse/shared";
 import {
   getObservationById,
   getObservationByIdFromEventsTable,
   getTraceIdsForObservations,
+  getTracesByIds,
   logger,
 } from "@langfuse/shared/src/server";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { getTraceSessionId, getTraceTurn } from "@/src/features/annotation-queues/lib/humanAnnotationColumns";
+import {
+  filterTraceIdsForQueueAssignment,
+  pruneDuplicateQueueTraceItems,
+  TraceQueueMetadataError,
+} from "@/src/features/annotation-queues/lib/annotationQueueTraceDedup";
+import {
+  buildClassifyQuestionKey,
+  normalizeClassifySessionId,
+  normalizeClassifyTurn,
+} from "@/src/features/annotation-queues/lib/classifyNavigation";
 
 const isItemLocked = (item: AnnotationQueueItem) => {
   return (
@@ -33,6 +46,33 @@ const isItemLocked = (item: AnnotationQueueItem) => {
     item.lockedAt &&
     new Date(item.lockedAt) > new Date(Date.now() - 5 * 60 * 1000)
   );
+};
+
+const resolveQueueItemSessionId = ({
+  objectId,
+  objectType,
+  parentTraceId,
+  traceById,
+}: {
+  objectId: string;
+  objectType: AnnotationQueueObjectType;
+  parentTraceId: string | null;
+  traceById: Map<string, TraceDomain>;
+}): string => {
+  if (objectType === AnnotationQueueObjectType.SESSION) {
+    return normalizeClassifySessionId(objectId);
+  }
+
+  const traceId =
+    objectType === AnnotationQueueObjectType.TRACE
+      ? objectId
+      : (parentTraceId ?? null);
+  if (!traceId) return normalizeClassifySessionId("");
+
+  const trace = traceById.get(traceId);
+  if (!trace) return normalizeClassifySessionId("");
+
+  return normalizeClassifySessionId(getTraceSessionId(trace));
 };
 
 const MAP_OBJECT_TYPE_TO_ACTION_PROPS: Record<
@@ -224,6 +264,196 @@ export const queueItemRouter = createTRPCRouter({
         totalItems,
       };
     }),
+  sessionGroupsByQueueId: protectedProjectProcedure
+    .input(
+      z.object({
+        queueId: z.string(),
+        projectId: z.string(),
+        ...paginationZod,
+      }),
+    )
+    .query(async ({ input, ctx }) => {
+      throwIfNoProjectAccess({
+        session: ctx.session,
+        projectId: input.projectId,
+        scope: "annotationQueues:read",
+      });
+
+      const queueItems = await ctx.prisma.$queryRaw<
+        Array<{
+          id: string;
+          status: AnnotationQueueStatus;
+          objectId: string;
+          objectType: AnnotationQueueObjectType;
+          completedAt: string | null;
+          annotatorUserId: string | null;
+          annotatorUserImage: string | null;
+          annotatorUserName: string | null;
+          createdAt: string;
+        }>
+      >(Prisma.sql`
+            SELECT
+              aqi.id,
+              aqi.status,
+              aqi.object_id AS "objectId",
+              aqi.object_type AS "objectType",
+              aqi.completed_at AS "completedAt",
+              aqi.annotator_user_id AS "annotatorUserId",
+              aqi.created_at AS "createdAt",
+              u.image AS "annotatorUserImage",
+              u.name AS "annotatorUserName"
+            FROM
+              annotation_queue_items aqi
+            LEFT JOIN
+              users u ON u.id = aqi.annotator_user_id AND u.id in (SELECT user_id FROM organization_memberships WHERE org_id = ${ctx.session.orgId})
+            WHERE
+              aqi.project_id = ${input.projectId} AND aqi.queue_id = ${input.queueId}
+            ORDER BY
+              aqi.created_at ASC,
+              aqi.object_id ASC,
+              aqi.object_type ASC
+          `);
+
+      const observationIds = queueItems
+        .filter(
+          (item) => item.objectType === AnnotationQueueObjectType.OBSERVATION,
+        )
+        .map((item) => item.objectId);
+
+      const observationTraceIds =
+        observationIds.length > 0
+          ? await getTraceIdsForObservations(input.projectId, observationIds)
+          : [];
+
+      const traceIds = Array.from(
+        new Set(
+          queueItems
+            .map((item) => {
+              if (item.objectType === AnnotationQueueObjectType.TRACE) {
+                return item.objectId;
+              }
+              if (item.objectType === AnnotationQueueObjectType.OBSERVATION) {
+                return (
+                  observationTraceIds.find((entry) => entry.id === item.objectId)
+                    ?.traceId ?? null
+                );
+              }
+              return null;
+            })
+            .filter((value): value is string => Boolean(value)),
+        ),
+      );
+
+      const traces =
+        traceIds.length > 0
+          ? await getTracesByIds(traceIds, input.projectId)
+          : [];
+      const traceById = new Map(traces.map((trace) => [trace.id, trace]));
+
+      type QuestionGroupAccumulator = {
+        questionKey: string;
+        sessionId: string;
+        turn: string;
+        itemIds: string[];
+        pendingCount: number;
+        totalCount: number;
+        firstCreatedAt: Date;
+        latestCompletedAt: Date | null;
+        annotatorUserId: string | null;
+        annotatorUserName: string | null;
+        annotatorUserImage: string | null;
+      };
+
+      const groupsInOrder: QuestionGroupAccumulator[] = [];
+      const groupByQuestionKey = new Map<string, QuestionGroupAccumulator>();
+
+      for (const item of queueItems) {
+        const parentTraceId =
+          item.objectType === AnnotationQueueObjectType.OBSERVATION
+            ? (observationTraceIds.find((entry) => entry.id === item.objectId)
+                ?.traceId ?? null)
+            : null;
+        const sessionId = resolveQueueItemSessionId({
+          objectId: item.objectId,
+          objectType: item.objectType,
+          parentTraceId,
+          traceById,
+        });
+        const traceId =
+          item.objectType === AnnotationQueueObjectType.TRACE
+            ? item.objectId
+            : parentTraceId;
+        const trace = traceId ? traceById.get(traceId) : undefined;
+        const turn = normalizeClassifyTurn(
+          trace ? getTraceTurn(trace) : "",
+        );
+        const questionKey = buildClassifyQuestionKey(sessionId, turn);
+
+        let group = groupByQuestionKey.get(questionKey);
+        if (!group) {
+          group = {
+            questionKey,
+            sessionId,
+            turn,
+            itemIds: [],
+            pendingCount: 0,
+            totalCount: 0,
+            firstCreatedAt: new Date(item.createdAt),
+            latestCompletedAt: null,
+            annotatorUserId: null,
+            annotatorUserName: null,
+            annotatorUserImage: null,
+          };
+          groupByQuestionKey.set(questionKey, group);
+          groupsInOrder.push(group);
+        }
+
+        group.itemIds.push(item.id);
+        group.totalCount += 1;
+        if (item.status === AnnotationQueueStatus.PENDING) {
+          group.pendingCount += 1;
+        }
+        if (item.completedAt) {
+          const completedAt = new Date(item.completedAt);
+          if (
+            !group.latestCompletedAt ||
+            completedAt > group.latestCompletedAt
+          ) {
+            group.latestCompletedAt = completedAt;
+            group.annotatorUserId = item.annotatorUserId;
+            group.annotatorUserName = item.annotatorUserName;
+            group.annotatorUserImage = item.annotatorUserImage;
+          }
+        }
+      }
+
+      const totalItems = groupsInOrder.length;
+      const offset = (input.page ?? 0) * (input.limit ?? 50);
+      const limit = input.limit ?? 50;
+      const sessionGroups = groupsInOrder.slice(offset, offset + limit).map(
+        (group) => ({
+          questionKey: group.questionKey,
+          sessionId: group.sessionId,
+          turn: group.turn,
+          itemIds: group.itemIds,
+          pendingCount: group.pendingCount,
+          totalCount: group.totalCount,
+          status:
+            group.pendingCount > 0
+              ? AnnotationQueueStatus.PENDING
+              : AnnotationQueueStatus.COMPLETED,
+          completedAt: group.latestCompletedAt,
+          annotatorUserId: group.annotatorUserId,
+          annotatorUserName: group.annotatorUserName,
+          annotatorUserImage: group.annotatorUserImage,
+        }),
+      );
+
+      return {
+        sessionGroups,
+        totalItems,
+      };
+    }),
   unseenPendingItemCountByQueueId: protectedProjectProcedure
     .input(
       z.object({
@@ -295,8 +525,58 @@ export const queueItemRouter = createTRPCRouter({
           targetId: input.queueId,
         });
       } else {
+        let skippedCount = 0;
+        let objectIdsToCreate = input.objectIds;
+
+        if (input.objectType === AnnotationQueueObjectType.TRACE) {
+          await pruneDuplicateQueueTraceItems({
+            prisma: ctx.prisma,
+            projectId: input.projectId,
+            queueId: input.queueId,
+          });
+
+          try {
+            const filtered = await filterTraceIdsForQueueAssignment({
+              prisma: ctx.prisma,
+              projectId: input.projectId,
+              queueId: input.queueId,
+              traceIds: input.objectIds,
+            });
+            objectIdsToCreate = filtered.objectIdsToAdd;
+            skippedCount = filtered.skippedCount;
+          } catch (error) {
+            if (error instanceof TraceQueueMetadataError) {
+              throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: error.message,
+              });
+            }
+            throw error;
+          }
+
+          if (objectIdsToCreate.length === 0) {
+            const queue = await ctx.prisma.annotationQueue.findUnique({
+              where: {
+                id: input.queueId,
+                projectId: input.projectId,
+              },
+              select: {
+                name: true,
+                id: true,
+              },
+            });
+
+            return {
+              createdCount: 0,
+              skippedCount,
+              queueName: queue?.name,
+              queueId: queue?.id,
+            };
+          }
+        }
+
         const { count } = await ctx.prisma.annotationQueueItem.createMany({
-          data: input.objectIds.map((objectId) => ({
+          data: objectIdsToCreate.map((objectId) => ({
             projectId: input.projectId,
             queueId: input.queueId,
             objectId,
@@ -310,7 +590,7 @@ export const queueItemRouter = createTRPCRouter({
           where: {
             projectId: input.projectId,
             queueId: input.queueId,
-            objectId: { in: input.objectIds },
+            objectId: { in: objectIdsToCreate },
             objectType: input.objectType,
           },
           orderBy: { createdAt: "desc" },
@@ -328,6 +608,24 @@ export const queueItemRouter = createTRPCRouter({
             ctx.prisma,
           );
         }
+
+        const queue = await ctx.prisma.annotationQueue.findUnique({
+          where: {
+            id: input.queueId,
+            projectId: input.projectId,
+          },
+          select: {
+            name: true,
+            id: true,
+          },
+        });
+
+        return {
+          createdCount,
+          skippedCount,
+          queueName: queue?.name,
+          queueId: queue?.id,
+        };
       }
 
       const queue = await ctx.prisma.annotationQueue.findUnique({
@@ -343,6 +641,7 @@ export const queueItemRouter = createTRPCRouter({
 
       return {
         createdCount,
+        skippedCount: 0,
         queueName: queue?.name,
         queueId: queue?.id,
       };

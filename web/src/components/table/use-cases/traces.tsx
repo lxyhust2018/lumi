@@ -59,6 +59,7 @@ import { useSelectAll } from "@/src/features/table/hooks/useSelectAll";
 import { LocalIsoDate } from "@/src/components/LocalIsoDate";
 import { TableSelectionManager } from "@/src/features/table/components/TableSelectionManager";
 import { showSuccessToast } from "@/src/features/notifications/showSuccessToast";
+import { showErrorToast } from "@/src/features/notifications/showErrorToast";
 import { type TableAction } from "@/src/features/table/types";
 import {
   LevelCountsDisplay,
@@ -89,6 +90,7 @@ import {
 import { useScoreColumns } from "@/src/features/scores/hooks/useScoreColumns";
 import { scoreFilters } from "@/src/features/scores/lib/scoreColumns";
 import TagList from "@/src/features/tag/components/TagList";
+import { ImportTracesButton } from "@/src/features/traces-import/components/ImportTracesButton";
 
 export type TracesTableRow = {
   // Shown by default
@@ -467,14 +469,35 @@ export default function TracesTable({
 
   const addToQueueMutation = api.annotationQueueItems.createMany.useMutation({
     onSuccess: (data) => {
+      const skippedCount = data.skippedCount ?? 0;
+      const createdCount = data.createdCount ?? 0;
+
+      if (createdCount === 0 && skippedCount > 0) {
+        showSuccessToast({
+          title: "该评价队列已存在",
+          description: `所选 trace 均已在队列「${data.queueName}」中，未重复添加。`,
+          link: {
+            href: `/project/${projectId}/annotation-queues/${data.queueId}`,
+            text: `View queue "${data.queueName}"`,
+          },
+        });
+        return;
+      }
+
+      const skippedSuffix =
+        skippedCount > 0 ? ` ${skippedCount} duplicate trace(s) skipped.` : "";
+
       showSuccessToast({
         title: "Traces added to queue",
-        description: `Selected traces will be added to queue "${data.queueName}". This may take a minute.`,
+        description: `Selected traces will be added to queue "${data.queueName}".${skippedSuffix} This may take a minute.`,
         link: {
           href: `/project/${projectId}/annotation-queues/${data.queueId}`,
           text: `View queue "${data.queueName}"`,
         },
       });
+    },
+    onError: (error) => {
+      showErrorToast("Add to queue failed", error.message);
     },
   });
 
@@ -1338,6 +1361,7 @@ export default function TracesTable({
                   tableName={BatchExportTableName.Traces}
                 />
               ) : null,
+              <ImportTracesButton projectId={projectId} key="traceImport" />,
               <BatchExportTableButton
                 {...{
                   projectId,

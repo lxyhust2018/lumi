@@ -12,7 +12,6 @@ import {
 } from "@/src/components/ui/dialog";
 import {
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -26,17 +25,12 @@ import { useForm } from "react-hook-form";
 import { Form } from "@/src/components/ui/form";
 import { Textarea } from "@/src/components/ui/textarea";
 import {
-  type CreateQueueWithAssignments,
   CreateQueueWithAssignmentsData,
-  type ScoreConfigDomain,
+  type CreateQueueWithAssignments,
 } from "@langfuse/shared";
 import { api } from "@/src/utils/api";
-import { MultiSelectKeyValues } from "@/src/features/scores/components/multi-select-key-values";
-import { useRouter } from "next/router";
-import { usePostHogClientCapture } from "@/src/features/posthog-analytics/usePostHogClientCapture";
 import { useEntitlementLimit } from "@/src/features/entitlements/hooks";
 import { ActionButton } from "@/src/components/ActionButton";
-import { DropdownMenuItem } from "@/src/components/ui/dropdown-menu";
 import { useUniqueNameValidation } from "@/src/hooks/useUniqueNameValidation";
 import {
   Collapsible,
@@ -46,7 +40,17 @@ import {
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { UserAssignmentSection } from "@/src/features/annotation-queues/components/UserAssignmentSection";
 import { showErrorToast } from "@/src/features/notifications/showErrorToast";
-import { getScoreDataTypeIcon } from "@/src/features/scores/lib/scoreColumns";
+import { LUMI_CUSTOM_TAG_SCORE_CONFIG_NAME } from "@/src/features/annotation-queues/lib/lumiCustomTagScoreConfig";
+
+const LumiCreateQueueWithAssignmentsData =
+  CreateQueueWithAssignmentsData.omit({
+    scoreConfigIds: true,
+  });
+
+type LumiCreateQueueWithAssignments = Omit<
+  CreateQueueWithAssignments,
+  "scoreConfigIds"
+>;
 
 export const CreateOrEditAnnotationQueueButton = ({
   projectId,
@@ -70,8 +74,6 @@ export const CreateOrEditAnnotationQueueButton = ({
     scope: "annotationQueueAssignments:read",
   });
   const queueLimit = useEntitlementLimit("annotation-queue-count");
-  const router = useRouter();
-  const capture = usePostHogClientCapture();
 
   const queueQuery = api.annotationQueues.byId.useQuery(
     { projectId, queueId: queueId as string },
@@ -79,7 +81,12 @@ export const CreateOrEditAnnotationQueueButton = ({
   );
 
   const form = useForm({
-    resolver: zodResolver(CreateQueueWithAssignmentsData),
+    resolver: zodResolver(LumiCreateQueueWithAssignmentsData),
+    defaultValues: {
+      name: "",
+      description: undefined,
+      newAssignmentUserIds: [],
+    },
   });
 
   useEffect(() => {
@@ -87,15 +94,12 @@ export const CreateOrEditAnnotationQueueButton = ({
       form.reset({
         name: queueQuery.data.name,
         description: queueQuery.data.description || undefined,
-        scoreConfigIds: queueQuery.data.scoreConfigs.map(
-          (config: ScoreConfigDomain) => config.id,
-        ),
         newAssignmentUserIds: [],
       });
-    } else {
+    } else if (!queueId) {
       form.reset({
         name: "",
-        scoreConfigIds: [],
+        description: undefined,
         newAssignmentUserIds: [],
       });
     }
@@ -112,15 +116,6 @@ export const CreateOrEditAnnotationQueueButton = ({
   const queueCountData = api.annotationQueues.count.useQuery(
     { projectId },
     { enabled: hasQueueAccess },
-  );
-
-  const configsData = api.scoreConfigs.all.useQuery(
-    {
-      projectId,
-    },
-    {
-      enabled: hasQueueAccess && isOpen,
-    },
   );
 
   const allQueueNamesAndIds = api.annotationQueues.allNamesAndIds.useQuery(
@@ -141,32 +136,26 @@ export const CreateOrEditAnnotationQueueButton = ({
     errorMessage: "Queue name already exists.",
   });
 
-  const configs = configsData.data?.configs ?? [];
-
-  const onSubmit = async (data: CreateQueueWithAssignments) => {
+  const onSubmit = async (data: LumiCreateQueueWithAssignments) => {
     try {
-      // Step 1: Create or update the queue
       let queueResponse;
       if (queueId) {
-        // Update existing queue
         queueResponse = await editQueueMutation.mutateAsync({
           name: data.name,
           description: data.description,
-          scoreConfigIds: data.scoreConfigIds,
+          scoreConfigIds: [],
           projectId,
           queueId,
         });
       } else {
-        // Create new queue
         queueResponse = await createQueueMutation.mutateAsync({
           name: data.name,
           description: data.description,
-          scoreConfigIds: data.scoreConfigIds,
+          scoreConfigIds: [],
           projectId,
         });
       }
 
-      // Step 2: Handle assignment if provided
       if (data.newAssignmentUserIds && data.newAssignmentUserIds.length > 0) {
         const targetQueueId = queueId || queueResponse.id;
 
@@ -177,36 +166,17 @@ export const CreateOrEditAnnotationQueueButton = ({
         });
       }
 
-      // Step 3: Success handling
       await Promise.all([
         utils.annotationQueues.invalidate(),
         utils.annotationQueueAssignments.invalidate(),
       ]);
       form.reset();
       setIsOpen(false);
-
-      // capture posthog event
     } catch {
       showErrorToast(
         "Operation failed",
         "Failed to create or update queue or assign users. Please try again.",
       );
-    }
-  };
-
-  const handleOnValueChange = (values: Record<string, string>[]) => {
-    form.setValue(
-      "scoreConfigIds",
-      values.map((value) => value.key),
-    );
-
-    if (values.length === 0) {
-      form.setError("scoreConfigIds", {
-        type: "manual",
-        message: "At least 1 score config must be selected",
-      });
-    } else {
-      form.clearErrors("scoreConfigIds");
     }
   };
 
@@ -234,193 +204,132 @@ export const CreateOrEditAnnotationQueueButton = ({
           </span>
         </ActionButton>
       </DialogTrigger>
-      {configsData.data && (
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {queueId ? "Edit" : "New"} annotation queue
-            </DialogTitle>
-            <DialogDescription>
-              {queueId ? "Edit" : "Create a new"} queue to manage your
-              annotation workflows.
-            </DialogDescription>
-          </DialogHeader>
-          <Form {...form}>
-            <form className="space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
-              <DialogBody>
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Name</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="text"
-                          className="text-xs"
-                          onBlur={(e) =>
-                            field.onChange(e.target.value.trimEnd())
-                          }
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description (optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          {...field}
-                          placeholder="Add description..."
-                          className="text-xs focus:ring-0 focus:outline-hidden focus-visible:ring-0 focus-visible:ring-offset-0 active:ring-0"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="scoreConfigIds"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Score Configs</FormLabel>
-                      <FormDescription>
-                        Define which dimensions annotators should score for the
-                        given queue.
-                      </FormDescription>
-                      <FormControl>
-                        <MultiSelectKeyValues
-                          placeholder="Value"
-                          align="end"
-                          variant="outline"
-                          className="grid grid-cols-[auto_1fr_auto_auto] gap-2"
-                          onValueChange={handleOnValueChange}
-                          options={configs
-                            .filter((config) => !config.isArchived)
-                            .map((config) => ({
-                              key: config.id,
-                              value: `${getScoreDataTypeIcon(config.dataType)} ${config.name}`,
-                              isArchived: config.isArchived,
-                            }))}
-                          values={field.value.map((configId) => {
-                            const config = configs.find(
-                              (config) => config.id === configId,
-                            );
-                            return {
-                              value: config
-                                ? `${getScoreDataTypeIcon(config.dataType)} ${config.name}`
-                                : `${configId}`,
-                              key: configId,
-                            };
-                          })}
-                          controlButtons={
-                            <DropdownMenuItem
-                              onSelect={() => {
-                                capture(
-                                  "score_configs:manage_configs_item_click",
-                                  { source: "AnnotationQueue" },
-                                );
-                                router.push(
-                                  `/project/${projectId}/settings/scores`,
-                                );
-                              }}
-                            >
-                              Manage score configs
-                            </DropdownMenuItem>
-                          }
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{queueId ? "Edit" : "New"} annotation queue</DialogTitle>
+          <DialogDescription>
+            {queueId ? "Edit" : "Create a new"} queue to manage your Classify
+            annotation workflows. Score config: {LUMI_CUSTOM_TAG_SCORE_CONFIG_NAME}.
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form className="space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
+            <DialogBody>
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Name</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        type="text"
+                        className="text-xs"
+                        onBlur={(e) =>
+                          field.onChange(e.target.value.trimEnd())
+                        }
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description (optional)</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        placeholder="Add description..."
+                        className="text-xs focus:ring-0 focus:outline-hidden focus-visible:ring-0 focus-visible:ring-offset-0 active:ring-0"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-                {/* Advanced Section */}
-                <FormField
-                  control={form.control}
-                  name="newAssignmentUserIds"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Advanced Settings</FormLabel>
-                      <div className="mt-1 rounded-md border">
-                        <Collapsible
-                          open={isAdvancedOpen && hasQueueAssignmentsReadAccess}
-                          onOpenChange={(open) => {
-                            if (!hasQueueAssignmentsReadAccess) {
-                              setIsAdvancedOpen(false);
-                            } else {
-                              setIsAdvancedOpen(open);
-                            }
-                          }}
-                        >
-                          <CollapsibleTrigger asChild>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              className="group flex w-full items-center justify-between px-3 py-2.5 text-left hover:bg-transparent"
-                            >
-                              <div className="flex items-center gap-2">
-                                {isAdvancedOpen ? (
-                                  <ChevronDown className="text-muted-foreground h-4 w-4" />
-                                ) : (
-                                  <ChevronRight className="text-muted-foreground h-4 w-4" />
-                                )}
-                                <span className="text-sm font-medium">
-                                  User Assignment
-                                </span>
-                              </div>
-                            </Button>
-                          </CollapsibleTrigger>
-                          <CollapsibleContent className="border-border/20 border-t px-3 pt-1 pb-3">
-                            {hasQueueAssignmentsReadAccess && (
-                              <>
-                                <FormControl>
-                                  <UserAssignmentSection
-                                    projectId={projectId}
-                                    queueId={queueId}
-                                    selectedUserIds={field.value}
-                                    onChange={field.onChange}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </>
-                            )}
-                          </CollapsibleContent>
-                        </Collapsible>
-                      </div>
-                    </FormItem>
-                  )}
-                />
-              </DialogBody>
-              <DialogFooter>
-                <Button
-                  type="submit"
-                  className="text-xs"
-                  disabled={
-                    !!form.formState.errors.name ||
-                    createQueueMutation.isPending ||
-                    editQueueMutation.isPending ||
-                    createQueueAssignmentsMutation.isPending
-                  }
-                >
-                  {createQueueMutation.isPending ||
+              <FormField
+                control={form.control}
+                name="newAssignmentUserIds"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Advanced Settings</FormLabel>
+                    <div className="mt-1 rounded-md border">
+                      <Collapsible
+                        open={isAdvancedOpen && hasQueueAssignmentsReadAccess}
+                        onOpenChange={(open) => {
+                          if (!hasQueueAssignmentsReadAccess) {
+                            setIsAdvancedOpen(false);
+                          } else {
+                            setIsAdvancedOpen(open);
+                          }
+                        }}
+                      >
+                        <CollapsibleTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className="group flex w-full items-center justify-between px-3 py-2.5 text-left hover:bg-transparent"
+                          >
+                            <div className="flex items-center gap-2">
+                              {isAdvancedOpen ? (
+                                <ChevronDown className="text-muted-foreground h-4 w-4" />
+                              ) : (
+                                <ChevronRight className="text-muted-foreground h-4 w-4" />
+                              )}
+                              <span className="text-sm font-medium">
+                                User Assignment
+                              </span>
+                            </div>
+                          </Button>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent className="border-border/20 border-t px-3 pt-1 pb-3">
+                          {hasQueueAssignmentsReadAccess && (
+                            <>
+                              <FormControl>
+                                <UserAssignmentSection
+                                  projectId={projectId}
+                                  queueId={queueId}
+                                  selectedUserIds={field.value}
+                                  onChange={field.onChange}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </>
+                          )}
+                        </CollapsibleContent>
+                      </Collapsible>
+                    </div>
+                  </FormItem>
+                )}
+              />
+            </DialogBody>
+            <DialogFooter>
+              <Button
+                type="submit"
+                className="text-xs"
+                disabled={
+                  !!form.formState.errors.name ||
+                  createQueueMutation.isPending ||
                   editQueueMutation.isPending ||
                   createQueueAssignmentsMutation.isPending
-                    ? "Processing..."
-                    : `${queueId ? "Save" : "Create"} queue`}
-                </Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      )}
+                }
+              >
+                {createQueueMutation.isPending ||
+                editQueueMutation.isPending ||
+                createQueueAssignmentsMutation.isPending
+                  ? "Processing..."
+                  : `${queueId ? "Save" : "Create"} queue`}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
     </Dialog>
   );
 };

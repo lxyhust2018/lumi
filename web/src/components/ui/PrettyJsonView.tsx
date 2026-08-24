@@ -118,6 +118,30 @@ function getEmptyValueDisplay(value: unknown): string | null {
   return null;
 }
 
+/** Collapsed preview label, aligned with react18-json-view's displaySize="collapsed". */
+function getCollapsedJsonPreview(json: unknown): string {
+  if (json === null) return "null";
+  if (json === undefined) return "undefined";
+  if (typeof json === "string") {
+    if (json.length > 120) {
+      return `"${json.slice(0, 117)}..."`;
+    }
+    return `"${json}"`;
+  }
+  if (typeof json === "number" || typeof json === "boolean") {
+    return String(json);
+  }
+  if (Array.isArray(json)) {
+    const count = json.length;
+    return `[${count} ${count === 1 ? "item" : "items"}]`;
+  }
+  if (typeof json === "object") {
+    const count = Object.keys(json as Record<string, unknown>).length;
+    return `{${count} ${count === 1 ? "item" : "items"}}`;
+  }
+  return String(json);
+}
+
 function getContainerClasses(
   title: string | undefined,
   scrollable: boolean | undefined,
@@ -642,21 +666,23 @@ function JsonPrettyTable({
         }
 
         onForceUpdate?.();
-        // setTimeout re-renders table once new data is available
-        setTimeout(() => {
-          const newExpanded: ExpandedState = {};
-          const updatedAllRows = table.getRowModel().flatRows;
-          const updatedExpandableRows = updatedAllRows.filter(
-            (row) => row.original.hasChildren,
-          );
-          const updatedTargetRows = rowFilter(updatedExpandableRows);
+        // Defer until lazy-loaded children are rendered in tableData
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const newExpanded: ExpandedState = {};
+            const updatedAllRows = table.getRowModel().flatRows;
+            const updatedExpandableRows = updatedAllRows.filter(
+              (row) => row.original.hasChildren,
+            );
+            const updatedTargetRows = rowFilter(updatedExpandableRows);
 
-          updatedTargetRows.forEach((row) => {
-            newExpanded[row.id] = true;
+            updatedTargetRows.forEach((row) => {
+              newExpanded[row.id] = true;
+            });
+
+            onExpandedChange(newExpanded);
           });
-
-          onExpandedChange(newExpanded);
-        }, 0);
+        });
       } else {
         // No lazy loading needed, just set expansion state
         const newExpanded: ExpandedState = {};
@@ -797,17 +823,11 @@ export function PrettyJsonView(props: {
   const expandAllRef = useRef<(() => void) | null>(null);
   const [allRowsExpanded, setAllRowsExpanded] = useState(false);
 
-  // For JSON view: derive collapsed state from external expansion state
-  // false or empty object = collapsed, true or object with keys = expanded
+  // Section collapse: only explicit false means collapsed (like JSON tab).
+  // Empty {} is the default "no saved path expansions", not section-collapsed.
   const deriveJsonCollapsedFromExternal = useCallback(
     (extState: Record<string, boolean> | boolean | undefined): boolean => {
-      if (extState === undefined) return false; // default: not collapsed
-      if (extState === false) return true; // explicitly collapsed
-      if (extState === true) return false; // explicitly expanded
-      // empty object = collapsed (user collapsed all)
-      if (typeof extState === "object" && Object.keys(extState).length === 0)
-        return true;
-      return false; // has keys = not collapsed
+      return extState === false;
     },
     [],
   );
@@ -825,6 +845,8 @@ export function PrettyJsonView(props: {
       );
       prevExternalStateRef.current = props.externalExpansionState;
       setJsonIsCollapsed(newCollapsed);
+      // Clear local table overrides when persisted expansion changes
+      setInternalExpansionState({});
     }
   }, [props.externalExpansionState, deriveJsonCollapsedFromExternal]);
   const [expandedRowsWithChildren, setExpandedRowsWithChildren] = useState<
@@ -994,10 +1016,15 @@ export function PrettyJsonView(props: {
   const actualExpansionState = useMemo(() => {
     if (finalExpansionState === true) return true;
 
-    // Ensure both states are objects with fallback
-    const finalState = (finalExpansionState as Record<string, boolean>) || {};
+    const finalState =
+      typeof finalExpansionState === "object" && finalExpansionState !== null
+        ? finalExpansionState
+        : {};
     const internalState =
-      (internalExpansionState as Record<string, boolean>) || {};
+      typeof internalExpansionState === "object" &&
+      internalExpansionState !== null
+        ? internalExpansionState
+        : {};
 
     // Smart expansion only applies on initial load (when no user interactions yet)
     if (Object.keys(internalState).length > 0) {
@@ -1094,51 +1121,42 @@ export function PrettyJsonView(props: {
         | ((prev: ExpandedState) => ExpandedState)
         | boolean,
     ) => {
-      // always update internal state of the table
-      let newState: ExpandedState;
-      if (typeof updater === "function") {
-        newState = updater(
-          actualExpansionState === false ? {} : actualExpansionState,
+      const applyExpansionUpdate = (newState: ExpandedState | boolean) => {
+        const finalState: LangfuseExpandedState =
+          typeof newState === "object" &&
+          newState !== null &&
+          Object.keys(newState).length === 0
+            ? false
+            : newState;
+        setInternalExpansionState(finalState);
+
+        if (!onExternalExpansionChange) return;
+
+        if (typeof newState === "boolean") {
+          onExternalExpansionChange(newState);
+          return;
+        }
+
+        const keyBasedState = Object.fromEntries(
+          Object.entries(newState).filter(
+            (entry): entry is [string, boolean] => entry[1] === true,
+          ),
         );
-        const finalState: LangfuseExpandedState =
-          typeof newState === "object" && Object.keys(newState).length === 0
-            ? false
-            : newState;
-        setInternalExpansionState(finalState);
+        const finalExternalState: Record<string, boolean> | false =
+          Object.keys(keyBasedState).length === 0 ? false : keyBasedState;
+        onExternalExpansionChange(finalExternalState);
+      };
 
-        // update external state if state changed by user (callback provided)
-        if (onExternalExpansionChange) {
-          if (typeof newState === "boolean") {
-            onExternalExpansionChange(newState);
-            return;
-          }
-
-          const keyBasedState = Object.fromEntries(
-            Object.entries(newState).filter(([, expanded]) => expanded),
-          );
-
-          // user collapsed all items -> set state to false (instead of empty object)
-          const finalExternalState =
-            Object.keys(keyBasedState).length === 0 ? false : keyBasedState;
-          onExternalExpansionChange(finalExternalState);
-        }
-      } else if (typeof updater !== "boolean") {
-        newState = updater;
-        const finalState: LangfuseExpandedState =
-          typeof newState === "object" && Object.keys(newState).length === 0
-            ? false
-            : newState;
-        setInternalExpansionState(finalState);
-
-        // Handle external state updates for expand/collapse all button
-        if (onExternalExpansionChange && typeof newState === "object") {
-          if (Object.keys(newState).length === 0) {
-            // user collapsed all
-            onExternalExpansionChange(false);
-          } else {
-            onExternalExpansionChange(newState);
-          }
-        }
+      if (typeof updater === "function") {
+        applyExpansionUpdate(
+          updater(
+            actualExpansionState === false ? {} : actualExpansionState,
+          ),
+        );
+      } else if (typeof updater === "boolean") {
+        applyExpansionUpdate(updater);
+      } else {
+        applyExpansionUpdate(updater);
       }
     },
     [onExternalExpansionChange, actualExpansionState],
@@ -1160,7 +1178,8 @@ export function PrettyJsonView(props: {
     const newCollapsed = !jsonIsCollapsed;
     setJsonIsCollapsed(newCollapsed);
     if (props.onExternalExpansionChange) {
-      props.onExternalExpansionChange(!newCollapsed);
+      // false = section collapsed; {} = expanded with smart defaults
+      props.onExternalExpansionChange(newCollapsed ? false : {});
     }
   };
 
@@ -1180,7 +1199,13 @@ export function PrettyJsonView(props: {
     }),
   );
   const shouldUseTableView =
-    isPrettyView && !isChatML && !isMarkdown && !emptyValueDisplay;
+    isPrettyView &&
+    !isChatML &&
+    !isMarkdown &&
+    !emptyValueDisplay &&
+    baseTableData.length > 0;
+  const isSectionCollapsed = shouldUseTableView && jsonIsCollapsed;
+  const showTableContent = shouldUseTableView && !jsonIsCollapsed;
 
   const getBackgroundColorClass = () =>
     cn(
@@ -1250,10 +1275,39 @@ export function PrettyJsonView(props: {
         </div>
       ) : (
         <>
+          {/* Collapsed section preview (Formatted view, like JSON tab) */}
+          {isSectionCollapsed ? (
+            <div className="io-message-content">
+              <div
+                className={cn(
+                  "flex cursor-pointer items-center",
+                  getContainerClasses(
+                    props.title,
+                    props.scrollable,
+                    props.codeClassName,
+                  ),
+                )}
+                onClick={handleJsonToggleCollapse}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    handleJsonToggleCollapse();
+                  }
+                }}
+              >
+                <span className={`font-mono ${PREVIEW_TEXT_CLASSES}`}>
+                  {getCollapsedJsonPreview(parsedJson)}
+                </span>
+              </div>
+            </div>
+          ) : null}
+
           {/* Always render JsonPrettyTable to preserve internal React Table state */}
           <div
             className="io-message-content"
-            style={{ display: shouldUseTableView ? "flex" : "none" }}
+            style={{ display: showTableContent ? "flex" : "none" }}
           >
             <div
               className={getContainerClasses(
@@ -1363,38 +1417,24 @@ export function PrettyJsonView(props: {
           handleOnCopy={handleOnCopy}
           controlButtons={
             <>
-              {shouldUseTableView && (
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => expandAllRef.current?.()}
-                  className="hover:bg-border -mr-2"
-                  title={
-                    allRowsExpanded ? "Collapse all rows" : "Expand all rows"
-                  }
-                >
-                  {allRowsExpanded ? (
-                    <FoldVertical className="h-3 w-3" />
-                  ) : (
-                    <UnfoldVertical className="h-3 w-3" />
-                  )}
-                </Button>
-              )}
-              {!shouldUseTableView && !isMarkdownMode && (
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={handleJsonToggleCollapse}
-                  className="hover:bg-border -mr-2"
-                  title={jsonIsCollapsed ? "Expand all" : "Collapse all"}
-                >
-                  {jsonIsCollapsed ? (
-                    <UnfoldVertical className="h-3 w-3" />
-                  ) : (
-                    <FoldVertical className="h-3 w-3" />
-                  )}
-                </Button>
-              )}
+              {!isMarkdownMode &&
+                !props.isLoading &&
+                !props.isParsing &&
+                (shouldUseTableView || !emptyValueDisplay) && (
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={handleJsonToggleCollapse}
+                    className="hover:bg-border -mr-2"
+                    title={jsonIsCollapsed ? "Expand all" : "Collapse all"}
+                  >
+                    {jsonIsCollapsed ? (
+                      <UnfoldVertical className="h-3 w-3" />
+                    ) : (
+                      <FoldVertical className="h-3 w-3" />
+                    )}
+                  </Button>
+                )}
               {props.controlButtons}
             </>
           }

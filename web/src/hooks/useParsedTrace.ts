@@ -16,11 +16,12 @@
  * - Graceful fallback: Uses sync parsing if Web Workers unavailable
  */
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type {
   ParseRequest,
   ParseResponse,
 } from "@/src/workers/json-parser.worker";
+import { orderMetadataForDisplay } from "@/src/features/traces-import/lib/metadataColumnOrder";
 
 /**
  * Threshold for using Web Worker vs sync parsing (in characters).
@@ -117,10 +118,12 @@ async function syncParseTraceData(
       maxDepth: 50,
       maxSize: 500_000,
     }),
-    metadata: deepParseJsonIterative(metadata, {
-      maxDepth: 50,
-      maxSize: 500_000,
-    }),
+    metadata: orderMetadataForDisplay(
+      deepParseJsonIterative(metadata, {
+        maxDepth: 50,
+        maxSize: 500_000,
+      }),
+    ),
     parseTime: performance.now() - startTime,
   };
 }
@@ -166,7 +169,7 @@ async function parseTraceData(
       resolve({
         input: result.parsedInput,
         output: result.parsedOutput,
-        metadata: result.parsedMetadata,
+        metadata: orderMetadataForDisplay(result.parsedMetadata),
         parseTime: result.parseTime ?? 0,
       });
     });
@@ -204,6 +207,7 @@ export function useParsedTrace({
     enabled: !!(input || output || metadata), // Only run if we have data
     staleTime: Infinity, // Parsed data never goes stale (input data is the source of truth)
     gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes after unmount
+    placeholderData: keepPreviousData,
   });
 
   return {

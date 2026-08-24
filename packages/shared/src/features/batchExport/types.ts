@@ -21,6 +21,11 @@ export enum BatchExportFileFormat {
   JSONL = "JSONL",
 }
 
+export enum BatchExportPreset {
+  DEFAULT = "DEFAULT",
+  LUMI_TRACE = "LUMI_TRACE",
+}
+
 // Use shared BatchTableNames enum for consistency across batch operations
 // Keep BatchExportTableName as alias for backward compatibility
 export { BatchTableNames as BatchExportTableName };
@@ -54,6 +59,7 @@ export const BatchExportQuerySchema = z.object({
   orderBy,
   limit: z.number().optional(),
   page: z.number().optional(),
+  exportPreset: z.enum(BatchExportPreset).optional(),
 });
 
 export type BatchExportQueryType = z.infer<typeof BatchExportQuerySchema>;

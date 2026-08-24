@@ -3,7 +3,7 @@ import { useRouter } from "next/router";
 import { AnnotationQueueItemsTable } from "@/src/features/annotation-queues/components/AnnotationQueueItemsTable";
 import { CardDescription } from "@/src/components/ui/card";
 import { Button } from "@/src/components/ui/button";
-import { ClipboardPen, Lock } from "lucide-react";
+import { ClipboardPen, Lock, Tags } from "lucide-react";
 import { Badge } from "@/src/components/ui/badge";
 import Link from "next/link";
 import { CreateOrEditAnnotationQueueButton } from "@/src/features/annotation-queues/components/CreateOrEditAnnotationQueueButton";
@@ -58,14 +58,24 @@ export default function QueueItems() {
             <span className="text-sm">Process queue</span>
           </Button>
         ) : (
-          <Button asChild>
-            <Link
-              href={`/project/${projectId}/annotation-queues/${queueId}/items`}
-            >
-              <ClipboardPen className="mr-1 h-4 w-4" />
-              <span className="text-sm">Process queue</span>
-            </Link>
-          </Button>
+          <div className="flex gap-2">
+            <Button asChild variant="outline">
+              <Link
+                href={`/project/${projectId}/annotation-queues/${queueId}/classify-annotation`}
+              >
+                <Tags className="mr-1 h-4 w-4" />
+                <span className="text-sm">Classify Annotation</span>
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link
+                href={`/project/${projectId}/annotation-queues/${queueId}/items`}
+              >
+                <ClipboardPen className="mr-1 h-4 w-4" />
+                <span className="text-sm">Process queue</span>
+              </Link>
+            </Button>
+          </div>
         ),
       }}
     >
