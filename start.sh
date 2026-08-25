@@ -1,13 +1,31 @@
-#!/bin/bash
-fuser -k 3000/tcp > /dev/null 2>&1
-fuser -k 3001/tcp > /dev/null 2>&1
-mkdir -p /root/workspace/lumi/logs
+#!/usr/bin/env bash
+set -euo pipefail
 
 # ============================================================
-# 持久化目录：所有运行时数据 & 备份都放在 /hpfu 挂载盘
+# Langfuse/Lumi startup script for Siflow research deployment
+#
+# Default deployment mode:
+#   - Siflow base url: ON
+#   - Exposed port: 3000
+#   - Public URL: https://siflow-auriga.siflow.cn/siflow/auriga/skyinfer/xyli05/lumi/v1/3000
+#   - Bridge proxy: OFF by default. Enable only for legacy proxy/root-path mode.
 # ============================================================
-export DATA_DIR=/hpfu/lumi-data
-export BACKUP_DIR=/hpfu/lumi-backup
+
+APP_DIR="${APP_DIR:-/opt/lumi}"
+LOG_DIR="${LOG_DIR:-$APP_DIR/logs}"
+mkdir -p "$LOG_DIR"
+
+# Kill stale processes on both possible web ports.
+if command -v fuser >/dev/null 2>&1; then
+  fuser -k 3000/tcp > /dev/null 2>&1 || true
+  fuser -k 3001/tcp > /dev/null 2>&1 || true
+fi
+
+# ============================================================
+# Persistent dirs: all runtime data and backups live on /hpfu.
+# ============================================================
+export DATA_DIR="${DATA_DIR:-/hpfu/lumi-data}"
+export BACKUP_DIR="${BACKUP_DIR:-/hpfu/lumi-backup}"
 mkdir -p \
   "$DATA_DIR/postgres" \
   "$DATA_DIR/clickhouse" \
@@ -18,23 +36,86 @@ mkdir -p \
   "$BACKUP_DIR/clickhouse" \
   "$BACKUP_DIR/minio"
 
-# ---- PostgreSQL: 把数据目录软链到 /hpfu ----
-# 兼容 Debian (/var/lib/postgresql/<ver>/main) 与 RHEL (/var/lib/pgsql/<ver>/data)
+# Source user-provided env first. Values below may intentionally override
+# deployment-specific URL/base-path settings, but secrets and optional knobs are preserved.
+if [ -f "$APP_DIR/.env" ]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "$APP_DIR/.env"
+  set +a
+fi
+
+export ROLE="${ROLE:-web}"
+export REBUILD_ON_START="${REBUILD_ON_START:-false}"
+export USE_BRIDGE="${USE_BRIDGE:-false}"
+
+# ============================================================
+# Public URL / base path for research deployment.
+# ============================================================
+export PUBLIC_BASE_PATH="${PUBLIC_BASE_PATH:-/siflow/auriga/skyinfer/xyli05/lumi/v1/3000}"
+PUBLIC_BASE_PATH="${PUBLIC_BASE_PATH%/}"
+export PUBLIC_BASE_PATH
+
+export PUBLIC_URL="${PUBLIC_URL:-https://siflow-auriga.siflow.cn${PUBLIC_BASE_PATH}}"
+PUBLIC_URL="${PUBLIC_URL%/}"
+export PUBLIC_URL
+
+# Langfuse/Next.js public URL settings.
+export NEXTAUTH_URL="${PUBLIC_URL}/"
+export NEXT_PUBLIC_BASE_PATH="${PUBLIC_BASE_PATH}"
+export HOSTNAME="0.0.0.0"
+
+# ============================================================
+# Stable secrets. Preserve existing .env values unless missing/placeholder.
+# ============================================================
+SECRETS_FILE="$DATA_DIR/langfuse-secrets.env"
+if [ -f "$SECRETS_FILE" ]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "$SECRETS_FILE"
+  set +a
+fi
+
+rand_hex() {
+  if command -v openssl >/dev/null 2>&1; then
+    openssl rand -hex 32
+  else
+    head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'
+  fi
+}
+
+if [ -z "${NEXTAUTH_SECRET:-}" ] || [ "${NEXTAUTH_SECRET:-}" = "your-super-secret-key" ]; then
+  export NEXTAUTH_SECRET="$(rand_hex)"
+fi
+if [ -z "${SALT:-}" ] || [ "${SALT:-}" = "your-salt-key-1234567890123456" ]; then
+  export SALT="$(rand_hex)"
+fi
+cat > "$SECRETS_FILE" <<EOF
+NEXTAUTH_SECRET="$NEXTAUTH_SECRET"
+SALT="$SALT"
+EOF
+chmod 600 "$SECRETS_FILE"
+
+# ============================================================
+# PostgreSQL: symlink data dir to /hpfu.
+# Compatible with Debian (/var/lib/postgresql/<ver>/main)
+# and RHEL (/var/lib/pgsql/<ver>/data).
+# ============================================================
 resolve_pg_data_dir() {
   local d
-  d=$(ls -d /var/lib/postgresql/*/main 2>/dev/null | sort -V | tail -n1)
-  [ -z "$d" ] && d=$(ls -d /var/lib/pgsql/*/data 2>/dev/null | sort -V | tail -n1)
+  d=$(ls -d /var/lib/postgresql/*/main 2>/dev/null | sort -V | tail -n1 || true)
+  [ -z "$d" ] && d=$(ls -d /var/lib/pgsql/*/data 2>/dev/null | sort -V | tail -n1 || true)
   [ -z "$d" ] && [ -d /var/lib/pgsql/data ] && d=/var/lib/pgsql/data
   [ -z "$d" ] && [ -d /var/lib/postgresql/data ] && d=/var/lib/postgresql/data
   echo "$d"
 }
+
 PG_DATA_DIR=$(resolve_pg_data_dir)
 if [ -n "$PG_DATA_DIR" ] && [ ! -L "$PG_DATA_DIR" ]; then
   service postgresql stop > /dev/null 2>&1 || true
   if [ -d "$PG_DATA_DIR" ] && [ -z "$(ls -A "$DATA_DIR/postgres" 2>/dev/null)" ]; then
     cp -a "$PG_DATA_DIR"/. "$DATA_DIR/postgres"/
   fi
-  # sanity: 只在确认路径形如 /var/lib/.../{main,data} 时才删，避免变量异常时误删
   case "$PG_DATA_DIR" in
     /var/lib/postgresql/*/main|/var/lib/pgsql/*/data|/var/lib/postgresql/data|/var/lib/pgsql/data)
       rm -rf "$PG_DATA_DIR"
@@ -48,7 +129,9 @@ if [ -n "$PG_DATA_DIR" ] && [ ! -L "$PG_DATA_DIR" ]; then
   esac
 fi
 
-# ---- Redis: 数据目录软链到 /hpfu，并启用 AOF 持久化 ----
+# ============================================================
+# Redis: data dir symlink to /hpfu, AOF enabled.
+# ============================================================
 if [ ! -L /var/lib/redis ]; then
   service redis-server stop > /dev/null 2>&1 || service redis stop > /dev/null 2>&1 || true
   if [ -d /var/lib/redis ] && [ -z "$(ls -A "$DATA_DIR/redis" 2>/dev/null)" ]; then
@@ -59,86 +142,44 @@ if [ ! -L /var/lib/redis ]; then
   chown -h redis:redis /var/lib/redis 2>/dev/null || true
   chown -R redis:redis "$DATA_DIR/redis" 2>/dev/null || true
 fi
-REDIS_CONF=$(ls /etc/redis/redis.conf /etc/redis.conf 2>/dev/null | head -n1)
+REDIS_CONF=$(ls /etc/redis/redis.conf /etc/redis.conf 2>/dev/null | head -n1 || true)
 if [ -n "$REDIS_CONF" ]; then
   grep -q '^appendonly yes' "$REDIS_CONF" || \
     (sed -i 's/^appendonly .*/appendonly yes/' "$REDIS_CONF"; \
      grep -q '^appendonly yes' "$REDIS_CONF" || echo 'appendonly yes' >> "$REDIS_CONF")
 fi
 
+service postgresql start
+service redis-server start || service redis start
 
-# ---- PostgreSQL: 修复历史遗留的不安全 symlink ----
-# 注意：如果 PG 正在运行，不要动 postmaster.pid。
-postgres_live_process_exists() {
-  ps -eo stat=,user=,comm= | awk '
-    $1 !~ /^Z/ && $2 == "postgres" && $3 == "postgres" { found=1 }
-    END { exit found ? 0 : 1 }
-  '
-}
-if [ -L "$DATA_DIR/postgres/postmaster.pid" ]; then
-  if postgres_live_process_exists; then
-    echo "[start.sh] ERROR: PostgreSQL is running while postmaster.pid is still a symlink."
-    echo "[start.sh] Please stop PostgreSQL first, then remove the unsafe symlink."
-    exit 1
-  else
-    echo "[start.sh] Removing unsafe symlink: $DATA_DIR/postgres/postmaster.pid"
-    rm -f "$DATA_DIR/postgres/postmaster.pid"
+# Wait for PostgreSQL.
+echo "Waiting for PostgreSQL to be ready ..."
+PG_READY=false
+for i in $(seq 1 30); do
+  if pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
+    echo "PostgreSQL ready in ${i}s"
+    PG_READY=true
+    break
   fi
+  sleep 1
+done
+if [ "$PG_READY" != "true" ]; then
+  echo "PostgreSQL not ready after 30s"
+  exit 1
 fi
 
-if [ -L "$DATA_DIR/postgres/pg_stat_tmp" ]; then
-  if postgres_live_process_exists; then
-    echo "[start.sh] WARN: PostgreSQL is running; skip removing pg_stat_tmp symlink"
-  else
-    echo "[start.sh] Removing pg_stat_tmp symlink"
-    rm -f "$DATA_DIR/postgres/pg_stat_tmp"
-    mkdir -p "$DATA_DIR/postgres/pg_stat_tmp"
-    chown postgres:postgres "$DATA_DIR/postgres/pg_stat_tmp" 2>/dev/null || true
-  fi
-fi
+# Ensure database/password exist for clean environments.
+su - postgres -c "psql -tc \"SELECT 1 FROM pg_database WHERE datname='langfuse'\" | grep -q 1 || createdb langfuse" 2>/dev/null || true
+su - postgres -c "psql -c \"ALTER USER postgres WITH PASSWORD 'lumi_password';\"" 2>/dev/null || true
 
-if ! postgres_live_process_exists; then
-  chown -R postgres:postgres "$DATA_DIR/postgres" 2>/dev/null || true
-else
-  echo "[start.sh] PostgreSQL is running; skip recursive chown on PGDATA"
-fi
-wait_for_postgres() {
-  local max_wait="${1:-120}"
-  local i
-
-  echo "Waiting for PostgreSQL to be ready ..."
-  for i in $(seq 1 "$max_wait"); do
-    if pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
-      echo "PostgreSQL ready in ${i}s"
-      return 0
-    fi
-    sleep 1
-  done
-
-  echo "[start.sh] ERROR: PostgreSQL not ready after ${max_wait}s"
-  echo "[start.sh] Last PostgreSQL log lines:"
-  tail -n 80 /var/log/postgresql/postgresql-*-main.log 2>/dev/null || true
-  return 1
-}
-
-if pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
-  echo "PostgreSQL already ready"
-elif postgres_live_process_exists; then
-  echo "PostgreSQL process exists but is not ready; waiting instead of starting another instance"
-  wait_for_postgres 180 || exit 1
-else
-  echo "Starting PostgreSQL..."
-  service postgresql start || true
-  wait_for_postgres 180 || exit 1
-fi
-
-service redis-server start
-
+# ============================================================
+# ClickHouse
+# ============================================================
 echo "Starting ClickHouse..."
 mkdir -p "$DATA_DIR/clickhouse" "$DATA_DIR/clickhouse-logs"
 chown -R clickhouse:clickhouse "$DATA_DIR/clickhouse" "$DATA_DIR/clickhouse-logs" 2>/dev/null || true
 export TZ=UTC
-cat << EOF > /root/workspace/lumi/clickhouse-config.xml
+cat << EOF > "$APP_DIR/clickhouse-config.xml"
 <clickhouse>
     <logger>
         <level>information</level>
@@ -149,7 +190,7 @@ cat << EOF > /root/workspace/lumi/clickhouse-config.xml
     <http_port>8123</http_port>
     <tcp_port>9005</tcp_port>
     <path>${DATA_DIR}/clickhouse/</path>
-    
+
     <users>
         <default>
             <password>lumi_password</password>
@@ -161,196 +202,170 @@ cat << EOF > /root/workspace/lumi/clickhouse-config.xml
             <quota>default</quota>
         </default>
     </users>
-    
+
     <profiles>
         <default/>
     </profiles>
-    
+
     <quotas>
         <default/>
     </quotas>
 </clickhouse>
 EOF
-/usr/local/bin/clickhouse server --config-file=/root/workspace/lumi/clickhouse-config.xml --daemon
 
-# 等 CK 真正可服务，最多 60s（冷启动/GPFS 加载需要时间）
+pkill -f "clickhouse server" >/dev/null 2>&1 || true
+/usr/local/bin/clickhouse server --config-file="$APP_DIR/clickhouse-config.xml" --daemon
+
 echo "Waiting for ClickHouse to be ready ..."
+CK_READY=false
 for i in $(seq 1 60); do
-  if clickhouse client --port 9005 --user default --password lumi_password \
-       --query "SELECT 1" >/dev/null 2>&1; then
+  if clickhouse client --port 9005 --user default --password lumi_password --query "SELECT 1" >/dev/null 2>&1; then
     echo "ClickHouse ready in ${i}s"
+    CK_READY=true
     break
   fi
   sleep 1
 done
+if [ "$CK_READY" != "true" ]; then
+  echo "ClickHouse not ready after 60s"
+  exit 1
+fi
 
-# ck建表
-cd /root/workspace/lumi/packages/shared
+# ClickHouse migrations.
+cd "$APP_DIR/packages/shared"
 export CLICKHOUSE_CLUSTER_ENABLED="false"
 export CLICKHOUSE_MIGRATION_URL="clickhouse://default:lumi_password@127.0.0.1:9005/default?x-multi-statement=true"
-pnpm run ch:up
+if command -v pnpm >/dev/null 2>&1; then
+  pnpm run ch:up
+else
+  npm run ch:up
+fi
 
+# ============================================================
+# MinIO
+# ============================================================
 echo "Starting MinIO..."
 mkdir -p "$DATA_DIR/minio"
-export MINIO_ROOT_USER="admin"
-export MINIO_ROOT_PASSWORD="password123"
-pkill minio
+export MINIO_ROOT_USER="${MINIO_ROOT_USER:-admin}"
+export MINIO_ROOT_PASSWORD="${MINIO_ROOT_PASSWORD:-password123}"
+pkill minio >/dev/null 2>&1 || true
 nohup /usr/local/bin/minio server "$DATA_DIR/minio" \
-    --address ":9000" \
-    --console-address ":9001" \
-    > /root/workspace/lumi/logs/minio.log 2>&1 &
+  --address ":9000" \
+  --console-address ":9001" \
+  > "$LOG_DIR/minio.log" 2>&1 &
 
 echo "MinIO started. API on 9000, Console on 9001."
 sleep 3
-echo "Creating MinIO Bucket..."
-mc alias set myminio http://127.0.0.1:9000 admin password123 > /dev/null 2>&1
-mc mb myminio/lumi-events > /dev/null 2>&1
-mc anonymous set public myminio/lumi-events > /dev/null 2>&1
-echo "MinIO started. API on 9000, Console on 9001. Bucket 'lumi-events' is ready."
+echo "Creating MinIO bucket..."
+mc alias set myminio http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" > /dev/null 2>&1 || true
+mc mb myminio/lumi-events > /dev/null 2>&1 || true
+mc anonymous set public myminio/lumi-events > /dev/null 2>&1 || true
+echo "MinIO bucket 'lumi-events' is ready."
 
-cat << 'EOF' > /root/workspace/lumi/.env
-DATABASE_URL="postgresql://postgres:lumi_password@127.0.0.1:5432/langfuse"
-DIRECT_URL="postgresql://postgres:lumi_password@127.0.0.1:5432/langfuse"
-REDIS_HOST="127.0.0.1"
-CLICKHOUSE_URL="http://127.0.0.1:8123"
-CLICKHOUSE_USER="default"
-CLICKHOUSE_PASSWORD="lumi_password"
-LANGFUSE_S3_EVENT_UPLOAD_BUCKET="lumi-events"
-LANGFUSE_S3_EVENT_UPLOAD_REGION="us-east-1"
-LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT="http://127.0.0.1:9000"
-LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID="admin"
-LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY="password123"
-LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE="true"
-NEXTAUTH_URL="https://console.siflow.cn/siflow/auriga/vscs/skyinfer/xyli05/lumi/proxy/3000/"
-NEXTAUTH_SECRET="your-super-secret-key"
-SALT="your-salt-key-1234567890123456"
-HOSTNAME="0.0.0.0"
-NEXT_PUBLIC_BASE_PATH="/siflow/auriga/vscs/skyinfer/xyli05/lumi/proxy/3000"
-PORT=3001
+# ============================================================
+# Langfuse env
+# ============================================================
+export DATABASE_URL="${DATABASE_URL:-postgresql://postgres:lumi_password@127.0.0.1:5432/langfuse}"
+export DIRECT_URL="${DIRECT_URL:-postgresql://postgres:lumi_password@127.0.0.1:5432/langfuse}"
+export REDIS_HOST="${REDIS_HOST:-127.0.0.1}"
+export CLICKHOUSE_URL="${CLICKHOUSE_URL:-http://127.0.0.1:8123}"
+export CLICKHOUSE_USER="${CLICKHOUSE_USER:-default}"
+export CLICKHOUSE_PASSWORD="${CLICKHOUSE_PASSWORD:-lumi_password}"
+
+export LANGFUSE_S3_EVENT_UPLOAD_BUCKET="${LANGFUSE_S3_EVENT_UPLOAD_BUCKET:-lumi-events}"
+export LANGFUSE_S3_EVENT_UPLOAD_REGION="${LANGFUSE_S3_EVENT_UPLOAD_REGION:-us-east-1}"
+export LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT="${LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT:-http://127.0.0.1:9000}"
+export LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID="${LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID:-$MINIO_ROOT_USER}"
+export LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY="${LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY:-$MINIO_ROOT_PASSWORD}"
+export LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE="${LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE:-true}"
+
+cd "$APP_DIR"
+
+# Persist/update .env for tooling and future manual runs. Existing .env is sourced above;
+# this file records the effective research-deployment runtime values.
+cat > "$APP_DIR/.env" <<EOF
+DATABASE_URL="$DATABASE_URL"
+DIRECT_URL="$DIRECT_URL"
+REDIS_HOST="$REDIS_HOST"
+CLICKHOUSE_URL="$CLICKHOUSE_URL"
+CLICKHOUSE_USER="$CLICKHOUSE_USER"
+CLICKHOUSE_PASSWORD="$CLICKHOUSE_PASSWORD"
+LANGFUSE_S3_EVENT_UPLOAD_BUCKET="$LANGFUSE_S3_EVENT_UPLOAD_BUCKET"
+LANGFUSE_S3_EVENT_UPLOAD_REGION="$LANGFUSE_S3_EVENT_UPLOAD_REGION"
+LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT="$LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT"
+LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID="$LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID"
+LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY="$LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY"
+LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE="$LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE"
+NEXTAUTH_URL="$NEXTAUTH_URL"
+NEXTAUTH_SECRET="$NEXTAUTH_SECRET"
+SALT="$SALT"
+HOSTNAME="$HOSTNAME"
+NEXT_PUBLIC_BASE_PATH="$NEXT_PUBLIC_BASE_PATH"
 EOF
+chmod 600 "$APP_DIR/.env"
 
-sleep 5
-cd /root/workspace/lumi
 set -a
-source .env
+# shellcheck disable=SC1090
+source "$APP_DIR/.env"
 set +a
 
-# 等 PG 真正可连，最多 60s
-wait_for_postgres 60 || exit 1
-
-export DATABASE_URL="postgresql://postgres:lumi_password@127.0.0.1:5432/langfuse"
-export DIRECT_URL="postgresql://postgres:lumi_password@127.0.0.1:5432/langfuse"
-export REDIS_HOST="127.0.0.1"
-export CLICKHOUSE_URL="http://127.0.0.1:8123"
-export CLICKHOUSE_USER="default"
-export CLICKHOUSE_PASSWORD="lumi_password"
-
-export LANGFUSE_S3_EVENT_UPLOAD_BUCKET="lumi-events"
-export LANGFUSE_S3_EVENT_UPLOAD_REGION="us-east-1"
-export LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT="http://127.0.0.1:9000"
-export LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID="admin"
-export LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY="password123"
-export LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE="true"
-
-export NEXTAUTH_URL="https://console.siflow.cn/siflow/auriga/vscs/skyinfer/xyli05/lumi/proxy/3000/"
-export NEXTAUTH_SECRET="your-super-secret-key"
-export SALT="your-salt-key-1234567890123456"
-export HOSTNAME="0.0.0.0"
-
-# 1. 核心前缀配置
-export NEXT_PUBLIC_BASE_PATH="/siflow/auriga/vscs/skyinfer/xyli05/lumi/proxy/3000"
-
-echo "Running Database Migrations..."
+# Database migrations.
+echo "Running database migrations..."
 npx prisma migrate deploy --schema=packages/shared/prisma/schema.prisma
 
 if [ "$ROLE" = "worker" ]; then
   echo "🚀 Starting Langfuse Worker..."
-  nohup npm run worker > /root/workspace/lumi/logs/worker.log 2>&1 &
-else
-  echo "🚀 Rebuilding Langfuse Web to inject basePath (This may take a minute)..."
-
-  npm run build || pnpm run build
-  
-  echo "🛡️ Creating and starting internal Bridge Proxy..."
-  cat << 'EOF' > bridge.js
-const http = require('http');
-const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH;
-http.createServer((req, res) => {
-  const targetPath = BASE_PATH + (req.url === '/' ? '' : req.url);
-  const proxyReq = http.request({
-    hostname: '127.0.0.1', port: 3001, path: targetPath, method: req.method, headers: req.headers
-  }, proxyRes => {
-    res.writeHead(proxyRes.statusCode, proxyRes.headers);
-    proxyRes.pipe(res, { end: true });
-  });
-  req.pipe(proxyReq, { end: true });
-}).listen(3000, () => console.log('Bridge is listening on 3000 and forwarding to 3001'));
-EOF
-
-  # 将 Bridge 跑在后台，接管 3000 端口
-  nohup node bridge.js > /root/workspace/lumi/logs/bridge.log 2>&1 &
-  
-  echo "🌐 Starting Langfuse Web on port 3001..."
-  # 【关键修复 3】让出 3000 端口，把实际应用跑在 3001
-  export PORT=3001 
-  nohup npm run start > /root/workspace/lumi/logs/web.log 2>&1 &
+  exec npm run worker
 fi
 
-# ---- PostgreSQL watchdog: 保守模式 ----
-# 原则：
-# 1. pg_isready 失败不等于 PG 死亡；
-# 2. 不删除 postmaster.pid；
-# 3. 只在确认没有非僵尸 postgres 进程时才尝试启动；
-# 4. 使用 flock 防止多个 watchdog 同时运行。
-(
-  flock -n 9 || {
-    echo "[$(date)] Another PG watchdog is already running, exit" >> /root/workspace/lumi/logs/pg-watchdog.log
-    exit 0
-  }
+echo "🚀 Starting Langfuse Web..."
 
-  echo "[$(date)] PG watchdog started in conservative mode" >> /root/workspace/lumi/logs/pg-watchdog.log
+# Build only when requested or when .next is missing. Rebuilding on every start is slow.
+if [ "$REBUILD_ON_START" = "true" ] || [ ! -d "$APP_DIR/.next" ]; then
+  echo "🔧 Building Langfuse Web for basePath=${NEXT_PUBLIC_BASE_PATH} ..."
+  npm run build || pnpm run build
+else
+  echo "🔧 Skipping build. Set REBUILD_ON_START=true after code/basePath changes."
+fi
 
-  FAIL_COUNT=0
+if [ "$USE_BRIDGE" = "true" ]; then
+  echo "🛡️ Starting optional bridge proxy on 3000 -> 3001..."
+  cat << 'EOF' > "$APP_DIR/bridge.js"
+const http = require('http');
+const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/$/, '');
 
-  while true; do
-    sleep 30
+function withBasePath(url) {
+  if (!BASE_PATH) return url;
+  if (url === BASE_PATH || url.startsWith(BASE_PATH + '/')) return url;
+  return BASE_PATH + (url === '/' ? '' : url);
+}
 
-    if pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
-      FAIL_COUNT=0
-      continue
-    fi
-
-    FAIL_COUNT=$((FAIL_COUNT + 1))
-    echo "[$(date)] PG not ready (count=$FAIL_COUNT)" >> /root/workspace/lumi/logs/pg-watchdog.log
-
-    # 连续 10 次失败，也就是约 5 分钟，才进一步判断。
-    if [ "$FAIL_COUNT" -lt 10 ]; then
-      continue
-    fi
-
-    if postgres_live_process_exists; then
-      echo "[$(date)] PostgreSQL process exists but is not ready; do not restart" >> /root/workspace/lumi/logs/pg-watchdog.log
-      FAIL_COUNT=0
-      continue
-    fi
-
-    echo "[$(date)] No live PostgreSQL process found, starting service" >> /root/workspace/lumi/logs/pg-watchdog.log
-    service postgresql start >> /root/workspace/lumi/logs/pg-watchdog.log 2>&1
-
-    # 启动后给它恢复时间，不要马上进入下一轮重启。
-    for i in $(seq 1 120); do
-      if pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
-        echo "[$(date)] PostgreSQL restarted and ready after ${i}s" >> /root/workspace/lumi/logs/pg-watchdog.log
-        FAIL_COUNT=0
-        break
-      fi
-      sleep 1
-    done
-
-    if ! pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
-      echo "[$(date)] PostgreSQL still not ready after restart attempt; stop auto-restarting for 10 minutes" >> /root/workspace/lumi/logs/pg-watchdog.log
-      sleep 600
-      FAIL_COUNT=0
-    fi
-  done
-) 9>/tmp/lumi-pg-watchdog.lock &
+http.createServer((req, res) => {
+  const targetPath = withBasePath(req.url || '/');
+  const proxyReq = http.request({
+    hostname: '127.0.0.1',
+    port: 3001,
+    path: targetPath,
+    method: req.method,
+    headers: req.headers,
+  }, proxyRes => {
+    res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
+    proxyRes.pipe(res, { end: true });
+  });
+  proxyReq.on('error', err => {
+    res.writeHead(502, { 'content-type': 'text/plain' });
+    res.end(`Bridge proxy error: ${err.message}`);
+  });
+  req.pipe(proxyReq, { end: true });
+}).listen(3000, () => {
+  console.log(`Bridge is listening on 3000 and forwarding to 3001 with basePath=${BASE_PATH}`);
+});
+EOF
+  nohup node "$APP_DIR/bridge.js" > "$LOG_DIR/bridge.log" 2>&1 &
+  export PORT=3001
+  exec npm run start
+else
+  echo "🌐 Running Langfuse Web directly on port 3000. Use Siflow base url ON."
+  export PORT=3000
+  exec npm run start
+fi

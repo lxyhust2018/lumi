@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#set -euo pipefail
+set -euo pipefail
 
 # ============================================================
 # Langfuse/Lumi process-only startup script
@@ -14,7 +14,7 @@
 #   - Public URL: https://siflow-auriga.siflow.cn/siflow/auriga/skyinfer/xyli05/lumi/v1/3000
 # ============================================================
 
-APP_DIR="${APP_DIR:-/root/workspace/lumi}"
+APP_DIR="${APP_DIR:-/opt/lumi}"
 LOG_DIR="${LOG_DIR:-$APP_DIR/logs}"
 DATA_DIR="${DATA_DIR:-/hpfu/lumi-data}"
 mkdir -p "$LOG_DIR" "$DATA_DIR"
@@ -127,7 +127,7 @@ if [ "$ROLE" = "worker" ]; then
   exec npm run worker
 fi
 
-if [ "$REBUILD_ON_START" = "true" ] || [ ! -d "$APP_DIR/.next" ]; then
+if [ "$REBUILD_ON_START" = "true" ] || [ ! -d "$APP_DIR/web/.next" ]; then
   echo "🔧 Building Langfuse Web for basePath=${NEXT_PUBLIC_BASE_PATH} ..."
   npm run build || pnpm run build
 else
