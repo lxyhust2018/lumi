@@ -8,7 +8,11 @@
     <http_port>8123</http_port>
     <tcp_port>9005</tcp_port>
     <path>/hpfu/lumi-data/clickhouse/</path>
-    
+
+    <!-- Listen on all interfaces so web/worker pods can reach CH over the network. -->
+    <listen_host>0.0.0.0</listen_host>
+    <listen_try>1</listen_try>
+
     <users>
         <default>
             <password>lumi_password</password>
@@ -20,11 +24,11 @@
             <quota>default</quota>
         </default>
     </users>
-    
+
     <profiles>
         <default/>
     </profiles>
-    
+
     <quotas>
         <default/>
     </quotas>
