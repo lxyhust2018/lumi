@@ -175,4 +175,5 @@ fi
 
 export PORT="${PORT:-3000}"
 echo "🌐 Starting Langfuse Web only on port ${PORT}. Use Siflow base url ON."
+#exec npm run start
 exec npx turbo run start --filter=web
